@@ -28,9 +28,9 @@
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-// Whether the login items list (the old API, as UKLoginItemRegistry used it) has an entry for this
-// app; with remove, also removes it.
-static BOOL FCFlycut1LoginItem(BOOL remove)
+// Removes this app's entry from the login items list (the old API, which Flycut 1 used through
+// UKLoginItemRegistry) and returns whether there was one.
+static BOOL FCRemoveFlycut1LoginItem(void)
 {
 	BOOL found = NO;
 	NSString *appPath = [[[[NSBundle mainBundle] bundleURL] URLByResolvingSymlinksInPath] path];
@@ -44,8 +44,7 @@ static BOOL FCFlycut1LoginItem(BOOL remove)
 			if ( url ) {
 				if ( [[[(NSURL *)url URLByResolvingSymlinksInPath] path] isEqualToString:appPath] ) {
 					found = YES;
-					if ( remove )
-						LSSharedFileListItemRemove(list, itemRef);
+					LSSharedFileListItemRemove(list, itemRef);
 				}
 				CFRelease(url);
 			}
@@ -55,12 +54,6 @@ static BOOL FCFlycut1LoginItem(BOOL remove)
 	return found;
 }
 
-// Removes the ways Flycut 1 opened at login: its entry in the login items list and its helper app.
-static void FCRemoveFlycut1LoginItems(void)
-{
-	FCFlycut1LoginItem(YES);
-	SMLoginItemSetEnabled(CFSTR("com.generalarcade.flycuthelper"), false);
-}
 #pragma clang diagnostic pop
 
 @implementation AppController
@@ -269,14 +262,13 @@ static void FCRemoveFlycut1LoginItems(void)
     
     
     // Open at login is the app's own login item now (SMAppService), which the Settings switch controls. Flycut 1
-    // kept it in the login items list or in a helper app: move that choice over once, then remove the old
-    // entries, which would open Flycut at login whatever the switch says.
+    // kept it in the login items list, or in a helper app in its sandboxed builds, and stored the choice as
+    // loadOnStartup: move the choice over once. The list entry goes first. macOS counts it as the app's own login
+    // item, so while it is there the app looks registered, and removing it afterwards leaves no login item at all.
     if ( ![[NSUserDefaults standardUserDefaults] boolForKey:@"loginItemMigrated"] ) {
-        if ( FCFlycut1LoginItem(NO) )
+        if ( FCRemoveFlycut1LoginItem() )
             [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"loadOnStartup"];
         [FCLoginItem migrateIfNeeded];
-        if ( [FCLoginItem isEnabled] )
-            FCRemoveFlycut1LoginItems();
     }
 
     [self registerOrDeregisterICloudSync];

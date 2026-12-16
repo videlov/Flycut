@@ -227,14 +227,16 @@ final class LoginItem: NSObject {
         return true
     }
 
-    /// Flycut 1.x kept Open at login in its own login item list or in a helper app. The first
-    /// start of this version moves the choice to the app's own login item, once.
+    /// Flycut 1 stored Open at login as loadOnStartup. The first start of this version registers
+    /// the app's own login item if that was on, once. It doesn't check the status first: just after
+    /// AppController has removed Flycut 1's entry from the login items list, the status may still
+    /// count that entry.
     @objc static func migrateIfNeeded() {
         let migratedKey = "loginItemMigrated"
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: migratedKey) else { return }
         defaults.set(true, forKey: migratedKey)
-        if defaults.bool(forKey: SettingsKey.loadOnStartup) && SMAppService.mainApp.status != .enabled {
+        if defaults.bool(forKey: SettingsKey.loadOnStartup) {
             setEnabled(true)
         }
     }
