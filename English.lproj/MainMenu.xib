@@ -61,12 +61,12 @@
                 <menuItem isSeparatorItem="YES" id="209">
                     <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                 </menuItem>
-                <menuItem title="Clear All" id="207">
+                <menuItem title="Clear History…" id="207">
                     <connections>
                         <action selector="clearClippingList:" target="213" id="404"/>
                     </connections>
                 </menuItem>
-                <menuItem title="Merge All" id="ZiK-rh-Jic">
+                <menuItem title="Combine All into One Clipping" id="ZiK-rh-Jic">
                     <modifierMask key="keyEquivalentModifierMask"/>
                     <connections>
                         <action selector="mergeClippingList:" target="213" id="5fh-mR-OYH"/>
@@ -75,11 +75,6 @@
                 <menuItem title="Settings…" keyEquivalent="," id="208">
                     <connections>
                         <action selector="showPreferencePanel:" target="213" id="487"/>
-                    </connections>
-                </menuItem>
-                <menuItem title="About Flycut" id="210">
-                    <connections>
-                        <action selector="activateAndOrderFrontStandardAboutPanel:" target="213" id="735"/>
                     </connections>
                 </menuItem>
                 <menuItem isSeparatorItem="YES" id="211">
@@ -106,7 +101,7 @@
                 <searchField wantsLayer="YES" verticalHuggingPriority="750" fixedFrame="YES" allowsCharacterPickerTouchBarItem="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BYk-Gn-IDB">
                     <rect key="frame" x="20" y="6" width="352" height="22"/>
                     <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                    <searchFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" usesSingleLineMode="YES" bezelStyle="round" sendsSearchStringImmediately="YES" id="tUr-do-VsB">
+                    <searchFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" usesSingleLineMode="YES" bezelStyle="round" placeholderString="Search the history" sendsSearchStringImmediately="YES" id="tUr-do-VsB">
                         <font key="font" metaFont="system"/>
                         <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
                         <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>

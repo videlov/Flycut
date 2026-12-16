@@ -1,6 +1,6 @@
 # Flycut
 
-> **This fork** gives Flycut a Liquid Glass look for macOS 26 and later: a SwiftUI Settings window, a glass bezel, SF Symbols in the menu and a new app icon. Build it for Apple silicon with `scripts/build-apple-silicon.sh`, which signs it with a certificate named "Local Code Signing" if you have one, and ad hoc otherwise. Such a build has no iCloud sync, which needs the original's signing. The original is [TermiT/Flycut](https://github.com/TermiT/Flycut); the rest of this README is its own.
+> **This fork** gives Flycut a Liquid Glass look for macOS 26 and later: a SwiftUI Settings window, a glass popup for pasting (the bezel), SF Symbols in the menu and a new app icon. It is also simpler: the menu bar menu searches the history instead of listing it, and the favorites and some settings are gone. Download it from [Releases](https://github.com/videlov/Flycut/releases), or build it for Apple silicon with `scripts/build-apple-silicon.sh`, which signs it with a certificate named "Local Code Signing" if you have one, and ad hoc otherwise. Such a build has no iCloud sync, which needs the original's signing. The original is [TermiT/Flycut](https://github.com/TermiT/Flycut); the rest of this README is its own.
 <a href="https://github.com/TermiT/Flycut/releases"><img src="http://a3.mzstatic.com/us/r1000/047/Purple/fb/53/f2/mzi.mcaxwyjm.175x175-75.png" /></a>
 <a href="https://macdownload.informer.com/flycut/"><img src="award-2021.png" /></a>
 <a href="https://macdownload.informer.com/flycut/"><img src="award-2022.png" /></a>

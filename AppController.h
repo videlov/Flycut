@@ -92,7 +92,6 @@
 // Menu related
 -(void) updateMenu;
 -(IBAction) processMenuClippingSelection:(id)sender;
--(IBAction) activateAndOrderFrontStandardAboutPanel:(id)sender;
 
 // Settings related
 -(IBAction) showPreferencePanel:(id)sender;

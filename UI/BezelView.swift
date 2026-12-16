@@ -19,7 +19,6 @@ final class BezelModel: ObservableObject {
     @Published var source = ""
     @Published var date = ""
     @Published var icon: NSImage?
-    @Published var isFavorites = false
     /// The "bezelAlpha" setting, from 0.1 (light glass) to 0.9 (nearly opaque).
     @Published var darkness = 0.25
     @Published var showsSource = true
@@ -68,11 +67,6 @@ final class BezelContent: NSObject {
         set { model.icon = newValue }
     }
 
-    @objc var isFavorites: Bool {
-        get { model.isFavorites }
-        set { model.isFavorites = newValue }
-    }
-
     @objc var darkness: Double {
         get { model.darkness }
         set { model.darkness = newValue }
@@ -115,15 +109,12 @@ struct BezelView: View {
     }
 
     private var showsHeader: Bool {
-        model.showsSource && (!model.source.isEmpty || model.isFavorites)
+        model.showsSource && !model.source.isEmpty
     }
 
-    /// Darker with a higher "bezelAlpha"; amber for the favorites.
+    /// Darker with a higher "bezelAlpha".
     private var tint: Color {
         let darkness = min(max(model.darkness, 0.1), 0.9)
-        if model.isFavorites {
-            return Color(red: 0.62, green: 0.46, blue: 0.0).opacity(0.35 + darkness * 0.6)
-        }
         return Color.black.opacity(darkness)
     }
 
@@ -142,18 +133,11 @@ struct BezelView: View {
                 .truncationMode(.tail)
                 .layoutPriority(1)
             Spacer(minLength: 8)
-            if model.isFavorites {
-                Label("Favorites", systemImage: "star.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.yellow)
-                    .lineLimit(1)
-            } else {
-                Text(verbatim: model.date)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-            }
+            Text(verbatim: model.date)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.head)
         }
         .padding(.horizontal, 4)
     }
@@ -188,15 +172,9 @@ struct BezelView: View {
 
     /// "3 of 40".
     private var footer: some View {
-        HStack(spacing: 6) {
-            if model.isFavorites && !showsHeader {
-                Image(systemName: "star.fill")
-                    .foregroundStyle(.yellow)
-            }
-            Text(verbatim: model.position)
-                .monospacedDigit()
-        }
-        .font(.callout.weight(.semibold))
+        Text(verbatim: model.position)
+            .monospacedDigit()
+            .font(.callout.weight(.semibold))
         .padding(.horizontal, 14)
         .padding(.vertical, 5)
         .background(.white.opacity(0.12), in: .capsule)

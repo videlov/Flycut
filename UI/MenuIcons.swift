@@ -14,53 +14,20 @@ import AppKit
 @objc(FCMenuIcons)
 final class MenuIcons: NSObject {
 
-    /// The choices of the "menuIcon" setting. The first numbers are the ones Flycut 1 stored: a
-    /// colour and a black locker, white and black scissors. All but the colour one are template
-    /// images, so that they follow the menu bar's appearance.
-    enum Style: Int, CaseIterable {
-        case color = 0, filledLockers = 1, scissors = 2, clipboard = 3, lockers = 4
-
-        /// The order in the Settings window.
-        static var allCases: [Style] { [.color, .lockers, .filledLockers, .scissors, .clipboard] }
-
-        var title: String {
-            switch self {
-            case .color: NSLocalizedString("Lockers, in color", comment: "Menu bar icon")
-            case .lockers: NSLocalizedString("Lockers", comment: "Menu bar icon")
-            case .filledLockers: NSLocalizedString("Lockers, filled", comment: "Menu bar icon")
-            case .scissors: NSLocalizedString("Scissors", comment: "Menu bar icon")
-            case .clipboard: NSLocalizedString("Clipboard", comment: "Menu bar icon")
-            }
-        }
-    }
-
-    /// The menu bar icon; crossed out while Flycut ignores the clipboard (Option-click).
-    @objc static func statusImage(style: Int, disabled: Bool) -> NSImage {
-        let style = Style(rawValue: style) ?? .color
+    /// The menu bar icon: the red lockers of the app icon. While Flycut ignores the clipboard
+    /// (Option-click), the same shape crossed out, in the menu bar's own colour, which says "inactive".
+    @objc static func statusImage(paused: Bool) -> NSImage {
         let result: NSImage
-        if style == .color && disabled {
-            // paused: the same shape in the menu bar's own colour, which says "inactive"
-            result = crossedOut(lockers(filled: true))
+        if paused {
+            result = crossedOut(filledLockers())
             result.isTemplate = true
         } else {
-            let base = image(for: style)
-            result = disabled ? crossedOut(base) : base
-            result.isTemplate = style != .color
+            result = colorLockers()
         }
-        result.accessibilityDescription = disabled
+        result.accessibilityDescription = paused
             ? NSLocalizedString("Flycut (paused)", comment: "Menu bar icon while Flycut ignores the clipboard")
             : "Flycut"
         return result
-    }
-
-    static func image(for style: Style) -> NSImage {
-        switch style {
-        case .color: return colorLockers()
-        case .lockers: return lockers(filled: false)
-        case .filledLockers: return lockers(filled: true)
-        case .scissors: return symbol("scissors")
-        case .clipboard: return symbol("list.clipboard")
-        }
     }
 
     /// Gives a menu item an SF Symbol, shown also where macOS 27 hides menu images by default.
@@ -71,33 +38,21 @@ final class MenuIcons: NSObject {
         }
     }
 
-    private static func symbol(_ name: String) -> NSImage {
-        let configuration = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
-        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration) ?? lockers(filled: false)
-    }
-
-    /// Three lockers side by side, each with vents at the top and a handle: Flycut's icon,
-    /// drawn as a template image.
-    private static func lockers(filled: Bool) -> NSImage {
+    /// Three lockers side by side, each with vents at the top and a handle, cut out of a solid
+    /// block: a template image.
+    private static func filledLockers() -> NSImage {
         NSImage(size: NSSize(width: 20, height: 16), flipped: false) { rect in
             let line: CGFloat = 1.5
             let outer = rect.insetBy(dx: line / 2, dy: line / 2)
-            let frame = NSBezierPath(roundedRect: outer, xRadius: 2, yRadius: 2)
             NSColor.black.set()
-            if filled {
-                frame.fill()
-                // the details are cut out of the solid block
-                NSGraphicsContext.current?.compositingOperation = .destinationOut
-            } else {
-                frame.lineWidth = line
-                frame.stroke()
-            }
+            NSBezierPath(roundedRect: outer, xRadius: 2, yRadius: 2).fill()
+            // the details are cut out of the solid block
+            NSGraphicsContext.current?.compositingOperation = .destinationOut
 
             let doors = 3
             let doorWidth = outer.width / CGFloat(doors)
             let seams = NSBezierPath()
-            seams.lineWidth = filled ? 1.25 : line
+            seams.lineWidth = 1.25
             let details = NSBezierPath()
             details.lineWidth = 1
             details.lineCapStyle = .round

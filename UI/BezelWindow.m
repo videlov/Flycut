@@ -94,12 +94,6 @@
 	[content setShowsSource:showSource];
 }
 
-// Set while the favorites are shown.
-- (void)setColor:(BOOL)value
-{
-	[content setIsFavorites:value];
-}
-
 - (void)setAlpha:(float)newValue
 {
 	[content setDarkness:newValue];

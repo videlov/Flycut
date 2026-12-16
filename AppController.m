@@ -76,8 +76,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 		@"displayNum",
 		[NSNumber numberWithInt:40],
 		@"displayLen",
-		[NSNumber numberWithInt:0],
-		@"menuIcon",
 		[NSNumber numberWithFloat:.25],
 		@"bezelAlpha",
 		[NSNumber numberWithBool:NO],
@@ -86,8 +84,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 		@"wraparoundBezel",
 		[NSNumber numberWithBool:NO],// No by default
 		@"loadOnStartup",
-		[NSNumber numberWithBool:YES], 
-		@"menuSelectionPastes",
         // Flycut new options
         [NSNumber numberWithFloat:500.0],
         @"bezelWidth",
@@ -99,12 +95,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
         @"displayClippingSource",
         [NSNumber numberWithBool:NO],
         @"saveForgottenClippings",
-#ifdef SANDBOXING
-        [NSNumber numberWithBool:NO],
-#else
-        [NSNumber numberWithBool:YES],
-#endif
-        @"saveForgottenFavorites",
         [NSNumber numberWithBool:NO],
         @"suppressAccessibilityAlert",
         nil]];
@@ -117,18 +107,15 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 
 	settingsSyncList = @[@"displayNum",
 						 @"displayLen",
-						 @"menuIcon",
 						 @"bezelAlpha",
 						 @"stickyBezel",
 						 @"wraparoundBezel",
 						 @"loadOnStartup",
-						 @"menuSelectionPastes",
 						 @"bezelWidth",
 						 @"bezelHeight",
 						 @"popUpAnimation",
 						 @"displayClippingSource",
 						 @"saveForgottenClippings",
-						 @"saveForgottenFavorites",
                          @"suppressAccessibilityAlert",
                         ];
 	[settingsSyncList retain];
@@ -161,7 +148,7 @@ static BOOL FCRemoveFlycut1LoginItem(void)
     BOOL suppressAlert = [[NSUserDefaults standardUserDefaults] boolForKey:@"suppressAccessibilityAlert"];
     NSDictionary* options = @{(id) (kAXTrustedCheckOptionPrompt): @NO};
     if (!suppressAlert && AXIsProcessTrustedWithOptions != NULL && !AXIsProcessTrustedWithOptions((CFDictionaryRef) (options))) {
-        NSAlert *alert = [NSAlert alertWithMessageText:@"Flycut" defaultButton:@"OK" alternateButton:nil otherButton:nil informativeTextWithFormat:@"For correct functioning of the app please tick Flycut in Accessibility apps list"];
+        NSAlert *alert = [NSAlert alertWithMessageText:@"Allow Flycut to paste" defaultButton:@"Open System Settings" alternateButton:nil otherButton:nil informativeTextWithFormat:@"Flycut pastes by pressing ⌘V for you, which macOS allows only with Accessibility access. Switch on Flycut in System Settings > Privacy & Security > Accessibility."];
         alert.showsSuppressionButton = YES;
         [alert runModal];
         if (alert.suppressionButton.state == NSOnState) {
@@ -201,14 +188,14 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 	flycutOperator = [[FlycutOperator alloc] init];
 	flycutOperator.delegate = self;
 	[flycutOperator setClippingsStoreDelegate:self];
-	[flycutOperator setFavoritesStoreDelegate:self];
+	// Flycut 2 has no setting for these: it saves the history after each change, and has no favorites.
+	[[NSUserDefaults standardUserDefaults] setInteger:2 forKey:@"savePreference"];
 	[flycutOperator awakeFromNibDisplaying:[[NSUserDefaults standardUserDefaults] integerForKey:@"displayNum"]
 						 withDisplayLength:[[NSUserDefaults standardUserDefaults] integerForKey:@"displayLen"]
 						  withSaveSelector:@selector(savePreferencesOnDict:)
 								 forTarget:self];
+	[flycutOperator forgetFavorites];
 
-    [bezel setColor:NO];
-    
 	// Set up the bezel window
 	[self setupBezel];
 
@@ -227,7 +214,7 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 	// Build the statusbar menu
     statusItem = [[[NSStatusBar systemStatusBar]
             statusItemWithLength:NSVariableStatusItemLength] retain];
-    [self switchMenuIconTo: [[NSUserDefaults standardUserDefaults] integerForKey:@"menuIcon"]];
+    [self updateMenuIcon];
     // The menu is not attached to the status item permanently.  The search field only works while Flycut is the
     // active application, and activating while the menu is already tracking closes it (and on macOS 27 reopening it
     // flashes the icon and the menu).  So the click action activates Flycut first and opens the menu afterwards.
@@ -360,6 +347,8 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 {
     // The method the menu triggers may clear currentRunningApplication, but that method won't be called until after the menu has closed.  Queue a call to the reactivate method that will come up after the method resulting from the menu.
     [self performSelector:@selector(reactivateCurrentRunningApplication) withObject:nil afterDelay:0.0 inModes:[NSArray arrayWithObject:NSRunLoopCommonModes]];
+    // Empty the search field for the next time, once a chosen clipping (which needs the search) is pasted.
+    [self performSelector:@selector(updateMenu) withObject:nil afterDelay:0.0 inModes:[NSArray arrayWithObject:NSRunLoopCommonModes]];
 }
 
 -(void)reactivateCurrentRunningApplication
@@ -380,7 +369,7 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 {
     // Toggles the "disabled" look of the menu icon.  Returns if the icon looks disabled or not, allowing the caller to decide if anything is actually being disabled or if they just wanted the icon to be a status display.
     menuIconDisabled = !menuIconDisabled;
-    [self switchMenuIconTo:(int)[[NSUserDefaults standardUserDefaults] integerForKey:@"menuIcon"]];
+    [self updateMenuIcon];
     return menuIconDisabled;
 }
 
@@ -389,14 +378,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 {
     menuFirstResponder = [[searchBox window] firstResponder]; // So we can return control to normal menu function if the user presses an arrow key.
     [[searchBox window] makeFirstResponder:searchBox]; // So the search box works.
-}
-
--(IBAction) activateAndOrderFrontStandardAboutPanel:(id)sender
-{
-    [currentRunningApplication release];
-    currentRunningApplication = nil; // So it doesn't get pulled foreground atop the about panel.
-    [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
-    [[NSApplication sharedApplication] orderFrontStandardAboutPanel:sender];
 }
 
 -(void) setupBezel
@@ -425,10 +406,10 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 }
 
 
--(void) switchMenuIconTo:(int)number
+-(void) updateMenuIcon
 {
     [[statusItem button] setTitle:@""];
-    [[statusItem button] setImage:[FCMenuIcons statusImageWithStyle:number disabled:menuIconDisabled]];
+    [[statusItem button] setImage:[FCMenuIcons statusImageWithPaused:menuIconDisabled]];
 }
 
 // SF Symbols for the fixed items of the status menu, as in the menus of macOS 26.
@@ -443,8 +424,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
             symbol = @"arrow.trianglehead.merge";
         else if ( action == @selector(showPreferencePanel:) )
             symbol = @"gearshape";
-        else if ( action == @selector(activateAndOrderFrontStandardAboutPanel:) )
-            symbol = @"info.circle";
         else if ( action == @selector(terminate:) )
             symbol = @"power";
         if ( symbol )
@@ -458,8 +437,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 	if ( [changes valueForKey:@"rememberNum"] )
 		[self checkRememberNumPref:[[NSUserDefaults standardUserDefaults] integerForKey:@"rememberNum"]
 				   forPrimaryStore:YES];
-	if ( [changes valueForKey:@"favoritesRememberNum"] )
-		[self checkFavoritesRememberNumPref:[[NSUserDefaults standardUserDefaults] integerForKey:@"favoritesRememberNum"]];
 	return nil;
 }
 
@@ -490,13 +467,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 	return setRemember;
 }
 
--(void) checkFavoritesRememberNumPref:(int)newRemember
-{
-	[flycutOperator switchToFavoritesStore];
-	[self checkRememberNumPref:newRemember forPrimaryStore:NO];
-	[flycutOperator restoreStashedStore];
-}
-
 -(IBAction) showPreferencePanel:(id)sender
 {
     [currentRunningApplication release];
@@ -517,12 +487,8 @@ static BOOL FCRemoveFlycut1LoginItem(void)
         [self toggleMainHotKey];
     else if ( [key isEqualToString:@"rememberNum"] )
         [self checkRememberNumPref:(int)[defaults integerForKey:key] forPrimaryStore:YES];
-    else if ( [key isEqualToString:@"favoritesRememberNum"] )
-        [self checkFavoritesRememberNumPref:(int)[defaults integerForKey:key]];
     else if ( [key isEqualToString:@"displayNum"] )
         [self updateMenu];
-    else if ( [key isEqualToString:@"menuIcon"] )
-        [self switchMenuIconTo:(int)[defaults integerForKey:key]];
     else if ( [key isEqualToString:@"bezelAlpha"] || [key isEqualToString:@"bezelWidth"]
              || [key isEqualToString:@"bezelHeight"] || [key isEqualToString:@"displayClippingSource"] )
         [self applyBezelSettings];
@@ -530,8 +496,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
         [self toggleICloudSyncSettings];
     else if ( [key isEqualToString:@"syncClippingsViaICloud"] )
         [self toggleICloudSyncClippings];
-    else if ( [key isEqualToString:@"savePreference"] )
-        [self savePreferenceChanged];
 }
 
 
@@ -539,7 +503,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 {
     if ([flycutOperator restoreStashedStore])
     {
-        [bezel setColor:NO];
         [self updateBezel];
     }
 }
@@ -802,24 +765,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
                     }
                 }
                 break;
-            case 'f':
-                [flycutOperator toggleToFromFavoritesStore];
-                [bezel setColor:[flycutOperator favoritesStoreIsSelected]];
-                [self updateBezel];
-                [self hideBezel];
-                [self showBezel];
-                break;
-            case 'F':
-                if ( [flycutOperator saveFromStackToFavorites] )
-                {
-                    [self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
-                    [self restoreStashedStoreAndUpdate];
-                    [self updateBezel];
-                    [self updateMenu];
-                }
-
-                [self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
-                break;
             default: // It's not a navigation/application-defined thing, so let's figure out what to do with it.
 				DLog(@"PRESSED %d", pressed);
 				DLog(@"CODE %ld", (long)mainHotKeyCode);
@@ -1007,43 +952,17 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	[self registerOrDeregisterICloudSync];
 }
 
-- (void)savePreferenceChanged
-{
-	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] < 2 ) {
-		if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncClippingsViaICloud"] ) {
-			// Must disable syncClippingsViaICloud
-			NSAlert *alert = [[NSAlert alloc] init];
-			[alert setMessageText:@"Settings Change"];
-			[alert addButtonWithTitle:@"Ok"];
-			[alert addButtonWithTitle:@"Cancel"];
-			[alert setInformativeText:@"Disabling 'Save: After each clip' will disable iCloud Clippings Sync."];
-
-			if ( [alert runModal] == NSAlertFirstButtonReturn )
-			{
-				[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-														 forKey:@"syncClippingsViaICloud"];
-			}
-			else
-			{
-				[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithInt:2]
-														 forKey:@"savePreference"];
-			}
-			[alert release];
-		}
-	}
-}
-
 -(IBAction)clearClippingList:(id)sender {
     int choice;
 	
 	[NSApp activateIgnoringOtherApps:YES];
-    choice = NSRunAlertPanel(@"Clear Clipping List", 
-							 @"Do you want to clear all recent clippings?",
+    choice = NSRunAlertPanel(@"Clear the history?",
+							 @"This removes all clippings from Flycut. You can't undo this.",
 							 @"Clear", @"Cancel", nil);
 	
     // on clear, zap the list and redraw the menu
     if ( choice == NSAlertDefaultReturn ) {
-        [self restoreStashedStoreAndUpdate]; // Only clear the clipping store.  Never the favorites.
+        [self restoreStashedStoreAndUpdate];
         [flycutOperator clearList];
         [self updateMenu];
 		if ( [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] >= 1 ) {
@@ -1075,45 +994,45 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[jcMenu setMenuChangedMessagesEnabled:NO];
 
-		NSArray *returnedDisplayStrings = [flycutOperator previousDisplayStrings:[[NSUserDefaults standardUserDefaults] integerForKey:@"displayNum"] containing:search];
+		// The menu lists clippings only while something is typed in the search field, its first item: the
+		// matches, newest first, go right under it.
+		BOOL searching = ( nil != search && [search length] > 0 );
+		NSArray *matches = searching
+			? [flycutOperator previousDisplayStrings:[[NSUserDefaults standardUserDefaults] integerForKey:@"displayNum"] containing:search]
+			: @[];
 
-		NSArray *menuItems = [[[jcMenu itemArray] reverseObjectEnumerator] allObjects];
+		int oldItems = (int)[[jcMenu itemArray] count] - jcMenuBaseItemsCount;
+		for ( int i = 0; i < oldItems; i++ )
+			[jcMenu removeItemAtIndex:1];
 
-		NSArray *clipStrings = [[returnedDisplayStrings reverseObjectEnumerator] allObjects];
-
-		// Figure out if the number of menu items is changing and add or remove entries as necessary.
-		// If we remove all of them and add all new ones, the menu won't redraw if the count is unchanged, so just reuse them by changing their title.
-		int oldItems = [menuItems count]-jcMenuBaseItemsCount;
-		int newItems = [clipStrings count];
-        DLog(@"list=%@, oldItems=%d, newItems=%d", returnedDisplayStrings, oldItems, newItems);
-        
-        for ( int i = 0; i < oldItems; i++ )
-            [jcMenu removeItemAtIndex:0];
-        
-        for ( int i = 0; i < newItems; i++ )
-        {
-            NSMenuItem *item;
-            item = [[NSMenuItem alloc] initWithTitle:[clipStrings objectAtIndex:i]
-                                              action:@selector(processMenuClippingSelection:)
-                                       keyEquivalent:@""];
-            [item setTarget:self];
-            [item setEnabled:YES];
-            [jcMenu insertItem:item atIndex:0];
-            // Way back in 0.2, failure to release the new item here was causing a quite atrocious memory leak.
-            [item release];
-        }
-    });
+		if ( searching && [matches count] == 0 ) {
+			NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"No clippings found" action:NULL keyEquivalent:@""];
+			[item setEnabled:NO];
+			[jcMenu insertItem:item atIndex:1];
+			[item release];
+		}
+		for ( int i = 0; i < (int)[matches count]; i++ )
+		{
+			NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[matches objectAtIndex:i]
+														  action:@selector(processMenuClippingSelection:)
+												   keyEquivalent:@""];
+			[item setTarget:self];
+			[item setEnabled:YES];
+			[jcMenu insertItem:item atIndex:1 + i];
+			[item release];
+		}
+	});
 }
 
 -(IBAction)processMenuClippingSelection:(id)sender
 {
-	int index=[[sender menu] indexOfItem:sender];
+	// The search results come right after the search field, the menu's first item.
+	int index = (int)[[sender menu] indexOfItem:sender] - 1;
 	[self pasteIndexAndUpdate:index];
 
-	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"menuSelectionPastes"] ) {
-		[self performSelector:@selector(hideApp) withObject:nil];
-		[self performSelector:@selector(fakeCommandV) withObject:nil afterDelay:0.2];
-	}
+	// Paste it where the user was, as the bezel does.
+	[self performSelector:@selector(hideApp) withObject:nil];
+	[self performSelector:@selector(fakeCommandV) withObject:nil afterDelay:0.2];
 }
 
 -(void) setPBBlockCount:(NSNumber *)newPBBlockCount

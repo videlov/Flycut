@@ -57,6 +57,8 @@
 -(bool)clearItemAtStackPosition;
 -(void)clearList;
 -(void)mergeList;
+/// Empties the favorites, for Flycut for macOS, which has none any more.
+-(void)forgetFavorites;
 
 // Stack position manipulation functionality
 -(bool)setStackPositionToOneMoreRecent;

@@ -38,7 +38,6 @@
 
 - (NSString *)text;
 - (void)setText:(NSString *)newText;
-- (void)setColor:(BOOL)value;
 - (void)setCharString:(NSString *)newChar;
 - (void)setAlpha:(float)newValue;
 - (void)setSource:(NSString *)newSource;

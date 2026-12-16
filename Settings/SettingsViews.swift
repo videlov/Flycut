@@ -22,9 +22,9 @@ enum SettingsPage: String, CaseIterable {
     var title: String {
         switch self {
         case .general: NSLocalizedString("General", comment: "Settings tab")
-        case .clippings: NSLocalizedString("Clippings", comment: "Settings tab")
+        case .clippings: NSLocalizedString("History", comment: "Settings tab")
         case .saving: NSLocalizedString("Saving", comment: "Settings tab")
-        case .bezel: NSLocalizedString("Bezel", comment: "Settings tab")
+        case .bezel: NSLocalizedString("Popup", comment: "Settings tab")
         case .privacy: NSLocalizedString("Privacy", comment: "Settings tab")
         }
     }
@@ -41,11 +41,11 @@ enum SettingsPage: String, CaseIterable {
 
     var height: CGFloat {
         switch self {
-        case .general: 490
-        case .clippings: 290
-        case .saving: 510
+        case .general: 411
+        case .clippings: 336
+        case .saving: 435
         case .bezel: 590
-        case .privacy: 540
+        case .privacy: 412
         }
     }
 
@@ -65,8 +65,6 @@ enum SettingsPage: String, CaseIterable {
 
 private struct GeneralPage: View {
     @EnvironmentObject private var model: SettingsModel
-    @AppStorage(SettingsKey.menuIcon) private var menuIcon = 0
-    @AppStorage(SettingsKey.menuSelectionPastes) private var menuSelectionPastes = true
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -82,7 +80,7 @@ private struct GeneralPage: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: "Flycut")
                             .font(.title2.weight(.semibold))
-                        Text("Clipboard history for developers.")
+                        Text("Remembers what you copy, so that you can paste it again.")
                             .foregroundStyle(.secondary)
                         Text("Version \(version)")
                             .font(.callout)
@@ -93,11 +91,11 @@ private struct GeneralPage: View {
             }
 
             Section {
-                LabeledContent("Open the bezel") {
+                LabeledContent("Paste from the history") {
                     ShortcutField()
                 }
             } footer: {
-                Text("Keep the modifier keys down and press the key again for older clippings. Release the keys to paste.")
+                Text("The shortcut shows the newest clipping in a popup. Keep the modifier keys down and press the key again for older ones. Let go of the keys to paste the one shown.")
                     .formFooter()
             }
 
@@ -105,26 +103,12 @@ private struct GeneralPage: View {
                 Toggle("Open at login", isOn: Binding(
                     get: { model.opensAtLogin },
                     set: { model.setOpensAtLogin($0) }))
-
-                Picker("Menu bar icon", selection: $menuIcon) {
-                    ForEach(MenuIcons.Style.allCases, id: \.rawValue) { style in
-                        Image(nsImage: MenuIcons.image(for: style))
-                            .renderingMode(style == .color ? .original : .template)
-                            .accessibilityLabel(Text(style.title))
-                            .tag(style.rawValue)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .onChange(of: menuIcon) { _, _ in model.changed(SettingsKey.menuIcon) }
-
-                Toggle("Paste a clipping chosen in the menu", isOn: $menuSelectionPastes)
             } footer: {
                 if model.loginItemStatus == .requiresApproval {
                     Text("Allow Flycut in System Settings > General > Login Items.")
                         .formFooter()
                 } else {
-                    Text("Option-click the menu bar icon to pause Flycut: it ignores new copies until you Option-click again.")
+                    Text("To pause Flycut, Option-click its menu bar icon. It then ignores what you copy until you Option-click the icon again.")
                         .formFooter()
                 }
             }
@@ -223,27 +207,30 @@ private struct ClippingsPage: View {
     @EnvironmentObject private var model: SettingsModel
     @AppStorage(SettingsKey.rememberNum) private var rememberNum = 40
     @AppStorage(SettingsKey.displayNum) private var displayNum = 10
-    @AppStorage(SettingsKey.favoritesRememberNum) private var favoritesRememberNum = 40
     @AppStorage(SettingsKey.removeDuplicates) private var removeDuplicates = false
     @AppStorage(SettingsKey.pasteMovesToTop) private var pasteMovesToTop = false
 
     var body: some View {
         Form {
             Section {
-                NumberSetting(title: "Clippings to remember", value: $rememberNum, range: 10...999)
+                NumberSetting(title: "Clippings to keep", value: $rememberNum, range: 10...999)
                     .onChange(of: rememberNum) { _, _ in model.changed(SettingsKey.rememberNum) }
-                NumberSetting(title: "Clippings in the menu", value: $displayNum, range: 5...min(99, max(rememberNum, 5)))
+                NumberSetting(title: "Search results in the menu", value: $displayNum, range: 5...min(99, max(rememberNum, 5)))
                     .onChange(of: displayNum) { _, _ in model.changed(SettingsKey.displayNum) }
-                NumberSetting(title: "Favorites to remember", value: $favoritesRememberNum, range: 10...999)
-                    .onChange(of: favoritesRememberNum) { _, _ in model.changed(SettingsKey.favoritesRememberNum) }
             } footer: {
-                Text("F in the bezel shows the favorites, and ⇧F adds a clipping to them.")
+                Text("When the history is full, each new copy pushes out the oldest clipping. To search the history, click the menu bar icon and type.")
                     .formFooter()
             }
 
             Section {
                 Toggle("Remove duplicates", isOn: $removeDuplicates)
-                Toggle("Move a pasted clipping to the top", isOn: $pasteMovesToTop)
+            } footer: {
+                Text("Copying text that is already in the history moves it to the top instead of adding it twice.")
+                    .formFooter()
+            }
+
+            Section {
+                Toggle("Move a clipping to the top when you paste it", isOn: $pasteMovesToTop)
             }
         }
         .formStyle(.grouped)
@@ -254,36 +241,27 @@ private struct ClippingsPage: View {
 
 private struct SavingPage: View {
     @EnvironmentObject private var model: SettingsModel
-    @AppStorage(SettingsKey.savePreference) private var savePreference = 1
     @AppStorage(SettingsKey.saveForgottenClippings) private var saveForgottenClippings = false
-    @AppStorage(SettingsKey.saveForgottenFavorites) private var saveForgottenFavorites = true
     @AppStorage(SettingsKey.syncSettingsViaICloud) private var syncSettings = false
     @AppStorage(SettingsKey.syncClippingsViaICloud) private var syncClippings = false
 
     var body: some View {
         Form {
             Section {
-                Picker("Keep the history", selection: $savePreference) {
-                    Text("Until Flycut quits").tag(0)
-                    Text("Save when Flycut quits").tag(1)
-                    Text("Save after each copy").tag(2)
-                }
-                .onChange(of: savePreference) { _, _ in model.changed(SettingsKey.savePreference) }
+                FolderSetting(title: "Save clippings to", key: SettingsKey.saveToLocation)
+            } header: {
+                Text("Text files")
             } footer: {
-                Text("A saved history is there again after a restart.")
+                Text("Press S in the popup to save the clipping it shows as a text file.")
                     .formFooter()
             }
 
             Section {
-                FolderSetting(title: "Save from the bezel to", key: SettingsKey.saveToLocation)
-                Toggle("Save forgotten clippings", isOn: $saveForgottenClippings)
-                Toggle("Save forgotten favorites", isOn: $saveForgottenFavorites)
-                FolderSetting(title: "Save forgotten items to", key: SettingsKey.autoSaveToLocation)
-                    .disabled(!saveForgottenClippings && !saveForgottenFavorites)
-            } header: {
-                Text("Text Files")
+                Toggle("Save clippings that drop out of the history", isOn: $saveForgottenClippings)
+                FolderSetting(title: "Save them to", key: SettingsKey.autoSaveToLocation)
+                    .disabled(!saveForgottenClippings)
             } footer: {
-                Text("S in the bezel saves the clipping as a text file. Clippings that drop off the end of the history can be saved too, in a folder per month.")
+                Text("When the history is full, Flycut saves the oldest clipping as a text file before it drops out, in a folder for each month.")
                     .formFooter()
             }
 
@@ -371,9 +349,9 @@ private struct BezelPage: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
 
-                LabeledContent("Glass") {
+                LabeledContent("Background") {
                     Slider(value: $darkness, in: 0.1...0.9) {
-                        Text("Glass")
+                        Text("Background")
                     } minimumValueLabel: {
                         Text("Lighter")
                     } maximumValueLabel: {
@@ -389,18 +367,18 @@ private struct BezelPage: View {
                 SizeSetting(title: "Height", value: $height, range: 200...max(screenSize.height, 200))
                     .onChange(of: height) { _, _ in model.changed(SettingsKey.bezelHeight) }
 
-                Toggle("Show the source app and time", isOn: $showsSource)
+                Toggle("Show where and when it was copied", isOn: $showsSource)
                     .onChange(of: showsSource) { _, _ in model.changed(SettingsKey.displayClippingSource) }
             }
 
             Section {
-                Toggle("Keep the bezel open when the keys are released", isOn: $sticky)
-                Toggle("Wrap around at the ends of the list", isOn: $wrapsAround)
-                LabeledContent("Keys in the bezel") {
+                Toggle("Stay open when you let go of the keys", isOn: $sticky)
+                Toggle("After the oldest clipping, start again at the newest", isOn: $wrapsAround)
+                LabeledContent("Keys in the popup") {
                     KeysButton()
                 }
             } footer: {
-                Text("An open bezel pastes with Return and closes with Esc.")
+                Text("In the popup, Return pastes the clipping shown and Esc closes the popup.")
                     .formFooter()
             }
         }
@@ -458,7 +436,7 @@ private struct BezelPreview: View {
     }
 }
 
-/// Shows what each key does in the bezel.
+/// Shows what each key does in the popup.
 private struct KeysButton: View {
     @State private var isShown = false
 
@@ -470,8 +448,8 @@ private struct KeysButton: View {
                 .font(.title3)
         }
         .buttonStyle(.borderless)
-        .help(Text("Keys in the bezel"))
-        .accessibilityLabel(Text("Keys in the bezel"))
+        .help(Text("Keys in the popup"))
+        .accessibilityLabel(Text("Keys in the popup"))
         .popover(isPresented: $isShown, arrowEdge: .trailing) {
             KeyReference()
                 .padding(18)
@@ -479,17 +457,17 @@ private struct KeysButton: View {
     }
 }
 
-/// What each key does while the bezel is open.
+/// What each key does while the popup is open.
 private struct KeyReference: View {
     private let keys: [(String, LocalizedStringKey)] = [
         ("↑ ↓  J K", "Newer or older clipping"),
-        ("1 … 9, 0", "Go to clipping 1 to 10"),
-        ("Home  End", "First or last clipping"),
-        ("↩", "Paste"),
-        ("⌫", "Delete the clipping"),
-        ("S  ⇧S", "Save as a text file, and delete"),
-        ("F  ⇧F", "Show the favorites, add to them"),
-        ("Esc", "Close"),
+        ("1 … 9, 0", "Clipping 1 to 10"),
+        ("Home  End", "Newest or oldest clipping"),
+        ("↩", "Paste it"),
+        ("⌫", "Remove it from the history"),
+        ("S", "Save it as a text file"),
+        ("⇧S", "Save it as a text file, then remove it"),
+        ("Esc", "Close the popup"),
     ]
 
     var body: some View {
@@ -538,21 +516,19 @@ private struct PrivacyPage: View {
     @AppStorage(SettingsKey.skipPboardTypesList) private var types = ""
     /// The types as shown: with a space after each comma, which Flycut ignores.
     @State private var typesText = ""
-    @AppStorage(SettingsKey.skipPasswordLengths) private var skipsLengths = false
-    @AppStorage(SettingsKey.skipPasswordLengthsList) private var lengths = "12, 20, 32"
     @AppStorage(SettingsKey.revealPasteboardTypes) private var revealsTypes = false
 
     var body: some View {
         Form {
             Section {
-                Toggle("Skip passwords", isOn: $skipsPasswords)
+                Toggle("Leave out passwords", isOn: $skipsPasswords)
             } footer: {
-                Text("Flycut leaves out what password managers mark as private, and text that looks like a password.")
+                Text("Flycut doesn't keep what a password manager marks as private when you copy a password.")
                     .formFooter()
             }
 
             Section {
-                Toggle("Skip these pasteboard types", isOn: $skipsTypes)
+                Toggle("Leave out copies of these types", isOn: $skipsTypes)
                 TextField("Types", text: $typesText, axis: .vertical)
                     .labelsHidden()
                     .lineLimit(2...5)
@@ -563,27 +539,15 @@ private struct PrivacyPage: View {
                         if Self.spaced(types) != newValue { types = newValue }
                     }
             } footer: {
-                Text("Separated by commas. Password managers mark a copied password with a type such as org.nspasteboard.ConcealedType.")
+                Text("Apps label each copy with types. Password managers use types such as org.nspasteboard.ConcealedType. Separate the types with commas.")
                     .formFooter()
             }
             .disabled(!skipsPasswords)
 
             Section {
-                Toggle("Skip text of these lengths", isOn: $skipsLengths)
-                TextField("Lengths", text: $lengths)
-                    .labelsHidden()
-                    .font(.callout.monospaced())
-                    .disabled(!skipsLengths)
+                Toggle("Show the type of each copy in the history", isOn: $revealsTypes)
             } footer: {
-                Text("Only text with upper- and lowercase letters and digits, and no spaces, as a generated password has.")
-                    .formFooter()
-            }
-            .disabled(!skipsPasswords)
-
-            Section {
-                Toggle("Add the types of each copy to the history", isOn: $revealsTypes)
-            } footer: {
-                Text("Shows the types an app gives a copy, so that you can add a password type above. Turn it off again afterwards.")
+                Text("To find out which type an app uses, turn this on, copy something in that app and look at the history: the type is added as a clipping of its own. Turn it off when you are done.")
                     .formFooter()
             }
             .disabled(!skipsPasswords)

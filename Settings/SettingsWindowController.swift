@@ -28,6 +28,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.collectionBehavior = [.moveToActiveSpace]
         super.init(window: window)
         window.delegate = self
+        // like a menu, Settings close once the user switches to another app
+        NotificationCenter.default.addObserver(self, selector: #selector(appDidResignActive(_:)),
+                                               name: NSApplication.didResignActiveNotification, object: nil)
     }
 
     @available(*, unavailable)
@@ -51,6 +54,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         model.stopRecording()
+    }
+
+    @objc private func appDidResignActive(_ notification: Notification) {
+        window?.close()
     }
 }
 
