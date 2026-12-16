@@ -1,92 +1,36 @@
-# Cutting a Flycut release
+# Making a release
 
-Releases are produced by `.github/workflows/release.yml`, which runs when a
-`v*` tag is pushed. It builds the macOS app, packages it in a DMG, optionally
-signs + notarizes it, and publishes a GitHub Release with the DMG attached.
+A release of this fork is built on a Mac and published with the GitHub CLI. It's signed with a self-signed certificate, not with a Developer ID, so Apple doesn't notarize it. The release notes tell users how to open it anyway.
 
-## One-time setup: GitHub secrets
+## What you need
 
-Add these under **Settings → Secrets and variables → Actions**. The workflow
-adapts to whichever are present, so you can start with none (test build) and
-add them as you go.
+- Xcode 27 or later.
+- The GitHub CLI (`gh`), signed in with write access to videlov/Flycut.
+- A code signing certificate named "Local Code Signing" in the login keychain. Without it, the build script signs the app ad hoc, and macOS then asks users for the Accessibility permission again after each update.
 
-| Secret | Purpose |
-| --- | --- |
-| `CERTIFICATES_P12` | base64 of your **Developer ID Application** certificate exported as `.p12` |
-| `CERTIFICATES_PASSWORD` | the password you set when exporting the `.p12` |
-| `NOTARY_TEAM_ID` | your Apple Developer Team ID (`S8JLSG5ES7`); used as the signing `DEVELOPMENT_TEAM` |
-| `NOTARY_KEY` | base64 of your App Store Connect API key (`.p8`) |
-| `NOTARY_KEY_ID` | the API key's **Key ID** |
-| `NOTARY_ISSUER_ID` | the API key's **Issuer ID** |
+## Steps
 
-Notarization uses an **App Store Connect API key** (not an Apple-ID app-specific
-password): it's a team credential, independent of any personal account, and cleanly
-revocable. Create it at **App Store Connect → Users and Access → Integrations → App
-Store Connect API**, generate a **Team Key** (role: Developer), and **download the
-`.p8` once** (it can't be re-downloaded). Note the Key ID and Issuer ID shown there.
+1. Set the version, such as 2.0.1: `MARKETING_VERSION` in `Flycut.xcodeproj/project.pbxproj`, which sets it twice. In CHANGELOG.md, rename "Unreleased" to the version and date. Commit and push.
+2. Build the app and check its signature:
+   ```
+   ./scripts/build-apple-silicon.sh
+   codesign --verify --deep --strict ._build/Release/Flycut.app
+   ```
+   The script signs the app with `FlycutDeveloperID.entitlements`: no sandbox and no iCloud.
+3. Test the build, then zip it:
+   ```
+   ditto -c -k --keepParent ._build/Release/Flycut.app Flycut-2.0.1-arm64.zip
+   ```
+4. Write the release notes, in the parts that v2.0.0 has: New, Fixed, Removed, Install or update, and Coming from Flycut 1. Take the changes from CHANGELOG.md.
+5. Publish the release, with the tag on the commit that you built:
+   ```
+   gh release create v2.0.1 Flycut-2.0.1-arm64.zip -R videlov/Flycut \
+     --target <commit> --title "Flycut 2.0.1" --notes-file notes.md
+   ```
+6. Download the zip from the release, unzip it, and check the app with `codesign --verify --deep --strict`.
 
-Export the signing `.p12` and base64-encode the credentials:
+## The release workflow
 
-```
-# In Keychain Access: export your "Developer ID Application" identity as Certificates.p12
-base64 -i Certificates.p12 | gh secret set CERTIFICATES_P12 -R TermiT/Flycut
-base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set NOTARY_KEY -R TermiT/Flycut
-gh secret set CERTIFICATES_PASSWORD -R TermiT/Flycut   # prompts for the .p12 passphrase
-gh secret set NOTARY_KEY_ID -R TermiT/Flycut --body "XXXXXXXXXX"
-gh secret set NOTARY_ISSUER_ID -R TermiT/Flycut --body "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-gh secret set NOTARY_TEAM_ID -R TermiT/Flycut --body "S8JLSG5ES7"
-```
+`.github/workflows/release.yml` comes from the original Flycut. It runs when a `v*` tag is pushed, so also when `gh release create` makes the tag. It then fails, because GitHub's macOS runners have Xcode 26 and this fork needs the macOS 27 SDK of Xcode 27. The release that `gh` made isn't affected.
 
-Behaviour by secrets configured:
-
-- **none** → ad-hoc signed app in the DMG. Gatekeeper will warn; use only for testing.
-- **signing only** → Developer ID signed with hardened runtime (still warned until notarized).
-- **signing + notary** → signed, notarized, and stapled — installs cleanly with no warning.
-
-## Cutting a release
-
-```
-# 1. Make sure master is green and the version is bumped (MARKETING_VERSION).
-# 2. Tag and push:
-git tag v1.9.7
-git push origin v1.9.7
-```
-
-The workflow stamps `MARKETING_VERSION` from the tag, builds, packages, (signs +
-notarizes if secrets are set), and creates the GitHub Release. Release notes are
-taken from the matching `## 1.9.7` section of `CHANGELOG.md`, falling back to the
-commit log if that section is absent.
-
-## Two channels: entitlements
-
-1.9.7 ships on **both** channels, which need different entitlements:
-
-- **`Flycut.entitlements`** — Mac App Store build. App Sandbox on, iCloud
-  (CloudKit) container, `aps-environment`. Unchanged; used by the normal Release
-  config and the MAS submission.
-- **`FlycutDeveloperID.entitlements`** — Developer ID direct-download build. Not
-  sandboxed, no MAS-only iCloud/`aps` keys (invalid without a provisioning profile
-  under Developer ID). The workflow passes this via `CODE_SIGN_ENTITLEMENTS` in the
-  archive step. The CloudKit guard added in 1.9.7 means the app runs safely without
-  the iCloud entitlement (sync just no-ops); iCloud sync is unavailable in the
-  direct-download build unless you register a Developer-ID iCloud container.
-
-### Channel A — Developer ID DMG (this workflow)
-
-Configure the secrets above, then push a `v*` tag (see below). The workflow builds
-with `FlycutDeveloperID.entitlements`, notarizes, staples, and publishes the DMG.
-
-> First-run caveat: this app bundles a login-item helper and an embedded
-> framework. Notarization requires every nested binary to be Developer ID-signed
-> with the hardened runtime. That can only be fully validated once
-> `CERTIFICATES_P12` is set and the first tagged build runs — expect to iterate
-> once on nested-code signing if notarization reports an unsigned/instrumented
-> nested binary. (The command-line `CODE_SIGN_ENTITLEMENTS` override also applies
-> to the helper, which is harmless — it only launches the main app.)
-
-### Channel B — Mac App Store update
-
-Don't use this workflow. In Xcode: select the **Flycut** scheme, Product → Archive,
-then Organizer → **Distribute App → App Store Connect**. This uses
-`Flycut.entitlements` (sandbox + iCloud) unchanged and goes through App Review.
-Bump `MARKETING_VERSION` (already 1.9.7) and submit the same source as the DMG.
+The original Flycut's releases work differently: that workflow builds, signs with a Developer ID, notarizes and publishes a DMG. Its setup is in the original's [RELEASE_SETUP.md](https://github.com/TermiT/Flycut/blob/master/RELEASE_SETUP.md).

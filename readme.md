@@ -1,44 +1,57 @@
 # Flycut
 
-> **This fork** gives Flycut a Liquid Glass look for macOS 26 and later: a SwiftUI Settings window, a glass popup for pasting (the bezel), SF Symbols in the menu and a new app icon. It is also simpler: the menu bar menu searches the history instead of listing it, and the favorites and some settings are gone. Download it from [Releases](https://github.com/videlov/Flycut/releases), or build it for Apple silicon with `scripts/build-apple-silicon.sh`, which signs it with a certificate named "Local Code Signing" if you have one, and ad hoc otherwise. Such a build has no iCloud sync, which needs the original's signing. The original is [TermiT/Flycut](https://github.com/TermiT/Flycut); the rest of this README is its own.
-<a href="https://github.com/TermiT/Flycut/releases"><img src="http://a3.mzstatic.com/us/r1000/047/Purple/fb/53/f2/mzi.mcaxwyjm.175x175-75.png" /></a>
-<a href="https://macdownload.informer.com/flycut/"><img src="award-2021.png" /></a>
-<a href="https://macdownload.informer.com/flycut/"><img src="award-2022.png" /></a>
-<br />
-**Description:**
-Flycut is a clean and simple clipboard manager for developers. It's based on an open source app called Jumpcut.
+Flycut remembers what you copy, so that you can paste it again. It's a clipboard manager for developers, by Gennadiy Potapov and contributors, based on Jumpcut by Steve Cook.
 
-On the Mac, every time you copy a code piece, Flycut stores it in history. Later, you can paste it using Shift-Command-V even if you have something different in your current clipboard. You can change the hotkey and other settings in preferences.
+This is a fork of [TermiT/Flycut](https://github.com/TermiT/Flycut) for macOS 26 and later on Apple silicon. It gives Flycut a Liquid Glass look and makes it simpler:
 
-On iOS, every time you open Flycut, it checks for a new clipping and stores it in history. Later, you can tap any item in the history list to place it on the clipboard. You can also swipe web links in the history to open them without placing them on the clipboard.
+- a glass popup for pasting, which you can search by typing
+- a menu bar menu that searches the history
+- a SwiftUI Settings window with fewer settings and clearer wording
+- SF Symbols in the menu and a new app icon
 
-Developed by developers for developers.
+The favorites, the popup's letter keys and some settings are gone. [CHANGELOG.md](CHANGELOG.md) lists the changes, and [help.md](help.md) explains every setting.
 
-**Donation:**
-If you like Flycut, you can donate [here](https://paypal.me/flycut)
+## Use
+
+Copy as always. Flycut keeps the text of each copy in its history: the last 40, unless you choose another number.
+
+**The popup.** Press ⇧⌘V to see the newest clipping in a popup. Keep ⇧⌘ down and press V again for older ones, then let go of the keys to paste the one shown. In the popup:
+
+| Key | What it does |
+| --- | --- |
+| ↑ ↓ | Shows the newer or older clipping |
+| Return | Pastes the clipping shown |
+| Esc | Closes the popup |
+| Letters, digits and other characters | Search the history |
+| ⌫ | Deletes the last character of the search |
+
+When you type, the popup shows the newest clipping that contains the text, marked in yellow, and counts the clippings that contain it. ↑ and ↓ then go through them. From the first character on, the popup stays open when you let go of the keys, until you press Return or Esc. You can also scroll in the popup, and double-click it to paste.
+
+**The menu.** Click the menu bar icon and type to search the history, then choose a clipping to paste it. The menu also clears the history, combines all clippings into one and opens Settings. To pause Flycut while you copy passwords or other secrets, Option-click the icon. Option-click it again to resume.
 
 ## Install
 
-***For OSX 10.13 and older use DRM-Free version***
+1. Download the zip of the latest release from [Releases](https://github.com/videlov/Flycut/releases) and unzip it. With the GitHub CLI: `gh release download -R videlov/Flycut`.
+2. Apple hasn't notarized this build, so macOS refuses to open it after a download in a browser. Run `xattr -dr com.apple.quarantine Flycut.app` first.
+3. Quit Flycut if it runs, and move Flycut.app to /Applications, replacing the old one.
+4. Open Flycut and allow it in System Settings → Privacy & Security → Accessibility. Flycut needs this to paste. If Flycut is listed there from an older version but can't paste, run `tccutil reset Accessibility com.generalarcade.flycut` and allow it again.
 
-***For OSX 10.14 and later use either App Store or DRM-Free versions. But don't forget to give Flycut access in System Preferences -> Security & Privacy -> Privacy -> Accessibility. If you had previous version of Flycut installed, you might need to remove it from Accessibility first and add it again.***
+Flycut 1 from the GitHub releases shares its settings and history with this version. Flycut 1 from the App Store keeps them in its sandbox, which this version doesn't read.
 
-**Mac App Store:**
-Download from the App Store [here](http://itunes.apple.com/us/app/flycut-clipboard-manager/id442160987?mt=12)
+## Build
 
-**DRM-Free:**
-Download latest DRM-Free version [here](https://github.com/TermiT/Flycut/releases)
+You need Xcode 27 or later. Then run:
 
-**iOS App Store:**
-Download from the App Store [here](https://itunes.apple.com/us/app/flycut/id1273639655?mt=8)
+```
+./scripts/build-apple-silicon.sh
+```
 
-## Use
-**Documentation:**
-[Mac Help File](help.md) / [iOS Help File](help.iOS.md)
+The app is then in `._build/Release/Flycut.app`. The script signs it with a certificate named "Local Code Signing" if your keychain has one, and ad hoc otherwise. macOS forgets the Accessibility permission of an app signed ad hoc at every build. iCloud sync needs the App Store version's signing, so these builds have none.
 
-## Develop
-**Contributors:**
-Check the list of contributors [here](https://github.com/TermiT/Flycut/graphs/contributors)
+[RELEASE_SETUP.md](RELEASE_SETUP.md) describes how a release is made.
 
-**License:**
-MIT
+## Credits and license
+
+Flycut is by Gennadiy Potapov and contributors ([TermiT/Flycut](https://github.com/TermiT/Flycut)), based on Jumpcut by Steve Cook. The original Flycut is also on the [Mac App Store](https://itunes.apple.com/us/app/flycut-clipboard-manager/id442160987?mt=12) and on the [iOS App Store](https://itunes.apple.com/us/app/flycut/id1273639655?mt=8). This fork changes only the Mac app. To support the original's authors: [paypal.me/flycut](https://paypal.me/flycut).
+
+Flycut is open-source software under the MIT License.

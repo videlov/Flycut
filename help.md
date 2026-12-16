@@ -1,58 +1,93 @@
-### Flycut Help
-<a href="http://itunes.apple.com/us/app/flycut-clipboard-manager/id442160987?mt=12"><img src="http://a3.mzstatic.com/us/r1000/047/Purple/fb/53/f2/mzi.mcaxwyjm.175x175-75.png" /></a><br />
-**Basics**
+# Flycut Help
 
-Copy the same way as always.
+This help is for Flycut 2, the Liquid Glass version of Flycut for macOS 26 and later.
 
-Paste the same way as always.
+## Basics
 
-Press the Main Hotkey (Shift-Command-v, by default) to access your clipboard history.  Or just use the Flycut menu (that little red locker, like the one you see above.
+Copy as always. Flycut keeps the text of each copy in its history, newest first, and you paste from the history with the popup or the menu bar menu. Paste with ⌘V as always to paste what you copied last.
 
-**The Bezel**
+Flycut needs the Accessibility permission to paste: allow it in System Settings → Privacy & Security → Accessibility.
 
-The Bezel is what you see when you press the Main Hotkey.  It's the semi-transparent box that appears in the middle of your screen, showing you your clipboard history.  To get started, just use the up and down arrow keys while holding the command key to step through your history. 
+## The popup
 
-If "sticky bezel" option is enabled, there is no need to hold the command key. When you find something you want to paste, press Return and it is pasted while the Bezel closes automatically.  If you don't want to paste, just press the Esc key.
+Press the shortcut, ⇧⌘V unless you chose another one, to see the newest clipping in a popup. Keep the modifier keys (⇧⌘) down and press the shortcut's key (V) again for older clippings. Let go of the keys to paste the clipping shown.
 
-**Bezel Keystrokes**
+The popup shows the clipping's text, the app it was copied in and when, and where it is in the history, such as "3 of 40".
 
-Here's a complete list of keys you can use in the Bezel.
+| Key | What it does |
+| --- | --- |
+| The shortcut's key, with the modifier keys | Shows the next older clipping |
+| ↑ ↓ | Shows the newer or older clipping |
+| Return or Enter | Pastes the clipping shown and closes the popup |
+| Esc | Closes the popup without pasting |
+| Letters, digits and other characters | Search the history |
+| ⌫ | Deletes the last character of the search |
 
-**Down Arrow** or **Right Arrow**: Move backward in your clipboard history.
+You can also scroll in the popup to go through the clippings, and double-click it to paste the one shown.
 
-**Up Arrow** or **Left Arrow**: Move forward in your clipboard history.
+### Searching
 
-**Return**: Paste the clipboard history item currently displayed, closing the Bezel.
+Type while the popup is open. A search field shows what you typed, and the popup shows the newest clipping that contains it, whatever the case. The text found is marked in yellow, and in a long clipping the popup starts a few lines before it. The counter counts the clippings found, such as "1 of 4". ↑ and ↓ go through them, and Return pastes the one shown. If no clipping contains the text, the popup says "No clippings found".
 
-**Esc**: Close the bezel without pasting, preserving bezel position in the history.
+From the first character you type, the popup stays open when you let go of the keys, until you press Return, Esc or click elsewhere. The search ends when the popup closes.
 
-**Enter** (Fn-Return): Move the clipboard history item currently displayed to the front of the history, closing the Bezel.
+## The menu
 
-**Command-,**: Display the Flycut preferences panel.
+Click the menu bar icon to open the menu, and type to search the history. The clippings that contain the text show under the search field, the newest first. Choose one to paste it.
 
-**Home**: Move to the most recent item in your clipboard history.
+The menu also has:
 
-**End**: Move to the least recent item in your clipboard history.
+- **Clear History…** removes every clipping, after you confirm.
+- **Combine All into One Clipping** adds a clipping with the text of all the others, the oldest first, separated by line breaks.
+- **Settings…** opens the Settings window.
+- **Quit Flycut**
 
-**PgDn**: Move backward ten positions in your clipboard history.
+To pause Flycut, Option-click its menu bar icon. The icon is then crossed out, and Flycut ignores what you copy until you Option-click the icon again. Do this before you copy passwords or other secrets that a password manager doesn't mark as private.
 
-**PgUp**: Move forward ten positions in your clipboard history.
+## Settings
 
-**Backspace** or **Delete**: Delete the clipboard history item currently displayed, closing the Bezel.
+Choose Settings… in the menu. The window closes when you switch to another app.
 
-**1** through **9** and **0**: Move to the clipboard history position indicated by the number, or position 10 for zero.
+### General
 
-**s** or **S**: Save the clipboard history item currently displayed to a file, closing the Bezel.  Delete the item from the clipboard history if capital S was pressed.  Clipping is saved to a file on the Desktop, akin to how Screen Shots are saved by OS X.  e.g.  "Desktop/Clipping 2015-07-15 at 08.35.10.txt"
+- **Paste from the history:** the shortcut that opens the popup. Click it and press the new keys. Esc keeps the old shortcut, and ⌫ removes it.
+- **Open at login:** starts Flycut when you log in. If it doesn't, allow Flycut in System Settings → General → Login Items.
+- **Quit Flycut**
 
-**f**: Switch between the main clipboard history store and the favorites store.  The favorites store appears in the Bezel and works in the same way as the main clipboard history store, aside from having a yellow tint to the Bezel.
+### History
 
-**F**: Save the clipboard history item currently displayed to the favorites store, deleting it from the main clipboard history store and closing the Bezel.
+- **Clippings to keep:** 10 to 999, 40 at first. When the history is full, each new copy pushes out the oldest clipping.
+- **Search results in the menu:** how many clippings the menu shows for a search, 5 to 99.
+- **Remove duplicates:** copying text that is already in the history moves it to the top instead of adding it twice.
+- **Move a clipping to the top when you paste it:** a clipping pasted from the popup or the menu becomes the newest.
 
-**Menu Features**
+Flycut saves the history after each copy, so it survives a restart.
 
-The Flycut menu allows you to select from the most recent items in the main clipboard history store, clear all of them, merge them all into one entry, or access the preferences panel.  You can also Option-Click the Flycut menu icon to disable or reenable clipboard tracking, in case you are copying sensitive information such as passwords.
+### Saving
 
-**Preferences Panel**
+- **Save clippings that drop out of the history:** when the history is full, Flycut saves the oldest clipping as a text file before it drops out. When you clear the history, it saves each clipping this way.
+- **Save them to:** the folder for these files, the Desktop at first. Flycut makes a folder in it for each month, such as `Autosave Clippings 2026/12`.
+- **iCloud:** syncing settings and clippings needs the App Store version's signing. This version can't use iCloud, so these switches are off.
 
-The preferences panel allows you to customize a large number of settings, several of which should be documented here but will have to wait for another day.
+### Popup
 
+A preview shows the popup with a sample clipping as you change these settings.
+
+- **Background:** from lighter to darker.
+- **Width** and **Height** of the popup.
+- **Show where and when it was copied:** the app and the time above the clipping.
+- **Stay open when you let go of the keys:** the popup then stays open until you press Return or Esc, as it does when you search.
+- **After the oldest clipping, start again at the newest:** ↓ after the oldest clipping goes to the newest, and ↑ after the newest to the oldest.
+
+### Privacy
+
+- **Leave out passwords:** Flycut doesn't keep what a password manager marks as private when you copy a password.
+- **Leave out copies of these types:** apps label each copy with types. Password managers use types such as `org.nspasteboard.ConcealedType`. Separate the types with commas.
+- **Show the type of each copy in the history:** to find out which type an app uses, turn this on, copy something in that app and look at the history: the type is added as a clipping of its own. Turn it off when you're done.
+
+## When something doesn't work
+
+- **Flycut doesn't paste:** allow it in System Settings → Privacy & Security → Accessibility. If it's allowed but still can't paste, for example after an update, run `tccutil reset Accessibility com.generalarcade.flycut` in Terminal and allow it again.
+- **macOS says Flycut can't be opened:** Apple hasn't notarized this build. Run `xattr -dr com.apple.quarantine /Applications/Flycut.app` in Terminal.
+- **The shortcut does nothing:** another app may use the same keys. Choose another shortcut in Settings → General.
+- **Something you copied is missing:** Flycut may be paused (the menu bar icon is crossed out), or the copy was a password or of a type left out in Settings → Privacy.

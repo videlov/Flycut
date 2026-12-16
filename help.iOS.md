@@ -1,4 +1,7 @@
 ### Flycut iOS Help
+
+> This fork doesn't build or change the iOS app. This is the original Flycut's help for it. The iOS app is on the [App Store](https://itunes.apple.com/us/app/flycut/id1273639655?mt=8).
+
 <a href="http://itunes.apple.com/us/app/flycut-clipboard-manager/id442160987?mt=12"><img src="http://a3.mzstatic.com/us/r1000/047/Purple/fb/53/f2/mzi.mcaxwyjm.175x175-75.png" /></a><br />
 **Basics**
 
