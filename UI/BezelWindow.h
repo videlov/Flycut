@@ -44,6 +44,9 @@
 - (void)setDate:(NSString *)newDate;
 - (void)setSourceIcon:(NSImage *)newSourceIcon;
 - (void)setShowSource:(BOOL)showSource;
+// The search field's text, nil for no search field. Set it before the text, which then starts
+// where the search is found if that is further in than its first lines.
+- (void)setSearch:(NSString *)newSearch;
 // The size of the bezel itself; the window is larger by the room for its shadow.
 - (void)setBezelSize:(NSSize)size;
 

@@ -372,6 +372,7 @@
             }
             index++;
         }
+        [subArray release];
         return [[returnArray reverseObjectEnumerator] allObjects]; // Reverse the results since the caller expects the most recent to be last.
     }
 
@@ -410,6 +411,7 @@
             }
             index++;
         }
+        [subArray release];
     }
     else
     {

@@ -29,7 +29,6 @@ enum SettingsKey {
     static let loadOnStartup = "loadOnStartup"
     static let removeDuplicates = "removeDuplicates"
     static let pasteMovesToTop = "pasteMovesToTop"
-    static let saveToLocation = "saveToLocation"
     static let autoSaveToLocation = "autoSaveToLocation"
     static let saveForgottenClippings = "saveForgottenClippings"
     static let syncSettingsViaICloud = "syncSettingsViaICloud"

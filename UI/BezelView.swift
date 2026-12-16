@@ -22,6 +22,8 @@ final class BezelModel: ObservableObject {
     /// The "bezelAlpha" setting, from 0.1 (light glass) to 0.9 (nearly opaque).
     @Published var darkness = 0.25
     @Published var showsSource = true
+    /// What was typed after F to search the history, or nil while the bezel shows no search field.
+    @Published var search: String?
 }
 
 /// The content of BezelWindow, the panel that the Flycut shortcut opens: Liquid Glass with the
@@ -76,6 +78,11 @@ final class BezelContent: NSObject {
         get { model.showsSource }
         set { model.showsSource = newValue }
     }
+
+    @objc var search: String? {
+        get { model.search }
+        set { model.search = newValue }
+    }
 }
 
 /// Leaves the keyboard to the window, which passes every key to AppController.
@@ -93,6 +100,9 @@ struct BezelView: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            if let search = model.search {
+                SearchField(text: search)
+            }
             if showsHeader {
                 header
             }
@@ -153,12 +163,12 @@ struct BezelView: View {
                 }
 
             if model.text.isEmpty {
-                Image(systemName: "list.clipboard")
+                Image(systemName: isSearching ? "magnifyingglass" : "list.clipboard")
                     .font(.system(size: 34, weight: .light))
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                Text(verbatim: model.text)
+                Text(markedText)
                     .font(.system(size: 14))
                     .foregroundStyle(.primary)
                     .lineSpacing(2)
@@ -170,6 +180,24 @@ struct BezelView: View {
         .clipShape(.rect(cornerRadius: Self.cornerRadius - 10, style: .continuous))
     }
 
+    /// Whether something was typed in the search field.
+    private var isSearching: Bool {
+        !(model.search ?? "").isEmpty
+    }
+
+    /// The clipping, with what was searched for marked wherever it occurs.
+    private var markedText: AttributedString {
+        var text = AttributedString(model.text)
+        guard let search = model.search, !search.isEmpty else { return text }
+        var rest = text.startIndex..<text.endIndex
+        while let found = text[rest].range(of: search, options: .caseInsensitive) {
+            text[found].backgroundColor = Color(red: 1, green: 0.84, blue: 0.24)
+            text[found].foregroundColor = Color.black
+            rest = found.upperBound..<text.endIndex
+        }
+        return text
+    }
+
     /// "3 of 40".
     private var footer: some View {
         Text(verbatim: model.position)
@@ -178,6 +206,50 @@ struct BezelView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 5)
         .background(.white.opacity(0.12), in: .capsule)
+    }
+}
+
+/// The search field at the top of the bezel, after F: what was typed, with a caret after it, or
+/// a prompt before anything is typed. The keys reach AppController, not this view.
+private struct SearchField: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            ZStack(alignment: .leading) {
+                if text.isEmpty {
+                    Text("Search the history")
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+                HStack(spacing: 1) {
+                    Text(verbatim: text)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                    Caret()
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 15))
+        .padding(.horizontal, 12)
+        .frame(height: 32)
+        .background(.white.opacity(0.12), in: .capsule)
+    }
+}
+
+/// A blinking text caret, as in a text field.
+private struct Caret: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let isOn = Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Color.accentColor)
+                .frame(width: 2, height: 18)
+                .opacity(isOn ? 1 : 0)
+        }
     }
 }
 

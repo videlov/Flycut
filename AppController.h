@@ -27,7 +27,10 @@
 	NSInteger					mainHotKeyCode; // the virtual key code of mainHotKey, or -1
 	FCSettingsWindowController	*settingsWindowController;
 	BOOL						isBezelDisplayed;
-	BOOL						isBezelPinned; // Currently not used
+	BOOL						isBezelPinned; // Stays open when the shortcut's keys are let go: "stickyBezel", or a search
+	NSString					*bezelSearch; // What was typed after F in the bezel, or nil while it shows no search field
+	NSArray						*bezelSearchMatches; // The stack positions of the clippings that contain it, newest first
+	NSUInteger					bezelSearchMatch; // The one of them the bezel shows
 	NSString					*currentKeycodeCharacter;
     NSDateFormatter*            dateFormat;
 
@@ -62,8 +65,6 @@
 	BOOL needBezelUpdate;
 	BOOL needMenuUpdate;
 }
-
-+ (BOOL)isAppSandboxed;
 
 // Basic functionality
 -(void) pollPB:(NSTimer *)timer;

@@ -43,8 +43,8 @@ enum SettingsPage: String, CaseIterable {
         switch self {
         case .general: 411
         case .clippings: 336
-        case .saving: 435
-        case .bezel: 590
+        case .saving: 314
+        case .bezel: 569
         case .privacy: 412
         }
     }
@@ -248,15 +248,6 @@ private struct SavingPage: View {
     var body: some View {
         Form {
             Section {
-                FolderSetting(title: "Save clippings to", key: SettingsKey.saveToLocation)
-            } header: {
-                Text("Text files")
-            } footer: {
-                Text("Press S in the popup to save the clipping it shows as a text file.")
-                    .formFooter()
-            }
-
-            Section {
                 Toggle("Save clippings that drop out of the history", isOn: $saveForgottenClippings)
                 FolderSetting(title: "Save them to", key: SettingsKey.autoSaveToLocation)
                     .disabled(!saveForgottenClippings)
@@ -374,11 +365,8 @@ private struct BezelPage: View {
             Section {
                 Toggle("Stay open when you let go of the keys", isOn: $sticky)
                 Toggle("After the oldest clipping, start again at the newest", isOn: $wrapsAround)
-                LabeledContent("Keys in the popup") {
-                    KeysButton()
-                }
             } footer: {
-                Text("In the popup, Return pastes the clipping shown and Esc closes the popup.")
+                Text("Type in the popup to search the history. It then stays open: ↑ and ↓ go through the clippings found, Return pastes the one shown and Esc closes the popup.")
                     .formFooter()
             }
         }
@@ -433,57 +421,6 @@ private struct BezelPreview: View {
     private func update() {
         sample.darkness = darkness
         sample.showsSource = showsSource
-    }
-}
-
-/// Shows what each key does in the popup.
-private struct KeysButton: View {
-    @State private var isShown = false
-
-    var body: some View {
-        Button {
-            isShown.toggle()
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.title3)
-        }
-        .buttonStyle(.borderless)
-        .help(Text("Keys in the popup"))
-        .accessibilityLabel(Text("Keys in the popup"))
-        .popover(isPresented: $isShown, arrowEdge: .trailing) {
-            KeyReference()
-                .padding(18)
-        }
-    }
-}
-
-/// What each key does while the popup is open.
-private struct KeyReference: View {
-    private let keys: [(String, LocalizedStringKey)] = [
-        ("↑ ↓  J K", "Newer or older clipping"),
-        ("1 … 9, 0", "Clipping 1 to 10"),
-        ("Home  End", "Newest or oldest clipping"),
-        ("↩", "Paste it"),
-        ("⌫", "Remove it from the history"),
-        ("S", "Save it as a text file"),
-        ("⇧S", "Save it as a text file, then remove it"),
-        ("Esc", "Close the popup"),
-    ]
-
-    var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
-            ForEach(keys.indices, id: \.self) { index in
-                GridRow {
-                    Text(verbatim: keys[index].0)
-                        .font(.system(.callout, design: .rounded).weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .gridColumnAlignment(.trailing)
-                    Text(keys[index].1)
-                        .font(.callout)
-                }
-            }
-        }
-        .padding(.vertical, 2)
     }
 }
 

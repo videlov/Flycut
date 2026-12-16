@@ -56,16 +56,21 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 
 #pragma clang diagnostic pop
 
-@implementation AppController
-
-/// Determines, through a hack of sorts, if the app is running sandboxed. The SANDBOXING define has no direct connection to being sandboxed, but this method identifies the state by looking for a directory which will have at least eight path components if sandboxed and is quite unlikely to have that many if not sandboxed. Of course, if this doesn't work for your unique case, just do a custom build with this method returning NO.
-+ (BOOL)isAppSandboxed {
-	// Get the Desktop directory:
-	NSArray *paths = NSSearchPathForDirectoriesInDomains
-	(NSDesktopDirectory, NSUserDomainMask, YES);
-	NSString *desktopDirectory = [paths objectAtIndex:0];
-	return ((NSArray*)[desktopDirectory componentsSeparatedByString:@"/"]).count >= 8;
+// Whether a key typed text: no control characters such as Return, Tab or Esc, and no function keys
+// such as the arrows.
+static BOOL FCIsTypedText(NSString *characters)
+{
+	if ( [characters length] == 0 )
+		return NO;
+	for ( NSUInteger i = 0; i < [characters length]; i++ ) {
+		unichar c = [characters characterAtIndex:i];
+		if ( c < 0x20 || c == 0x7F || ( c >= 0xF700 && c <= 0xF8FF ) )
+			return NO;
+	}
+	return YES;
 }
+
+@implementation AppController
 
 - (id)init
 {
@@ -162,7 +167,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 
 
 - (void)showOldOSXAlert {
-    // FIXME: Should ask Gennadii if the "#ifdef SANDBOXING" should be removed and replaced with "if (![AppController isAppSandboxed]) { return; }"
 #ifdef SANDBOXING
     NSOperatingSystemVersion ver = [[NSProcessInfo processInfo] operatingSystemVersion];
     if (ver.majorVersion == 10 && ver.minorVersion <= 13) {
@@ -509,6 +513,9 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 
 - (void)pasteFromStack
 {
+	// The bezel shows no clipping when none contains the search.
+	if ( [self bezelSearchFoundNothing] )
+		return;
 	NSString *content = [flycutOperator getPasteFromStackPosition];
 	if ( nil != content ) {
 		[self addClipToPasteboard:content];
@@ -518,16 +525,6 @@ static BOOL FCRemoveFlycut1LoginItem(void)
 		[self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
 	}
     [self restoreStashedStoreAndUpdate];
-}
-
-- (void)moveItemAtStackPositionToTopOfStack
-{
-	if ( [flycutOperator stackPositionIsInBounds] ) {
-		[self pasteIndexAndUpdate: [flycutOperator stackPosition]];
-		[self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
-	} else {
-		[self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
-	}
 }
 
 - (void)pasteIndexAndUpdate:(int) position {
@@ -675,102 +672,110 @@ static BOOL FCRemoveFlycut1LoginItem(void)
     }
 }
 
+// The keys in the bezel: the shortcut and ↓ go to the next clipping, ↑ (or the shortcut with ⇧)
+// to the one before, Return or Enter pastes the one shown and Esc closes the bezel. Typing searches
+// the history, and ⌫ takes back the last character typed.
 - (void)processBezelKeyDown:(NSEvent *)theEvent {
-	int newStackPosition;
 	// AppControl should only be getting these directly from bezel via delegation
-	if ([theEvent type] == NSEventTypeKeyDown) {
-		if ([[theEvent charactersIgnoringModifiers] length] == 0)
-			return; // a dead key
-		if ([theEvent keyCode] == mainHotKeyCode ) {
-			if ([theEvent modifierFlags] & NSShiftKeyMask) [self stackUp];
-			 else [self stackDown];
+	if ([theEvent type] != NSEventTypeKeyDown)
+		return;
+	if ([[theEvent charactersIgnoringModifiers] length] == 0)
+		return; // a dead key
+	unichar pressed = [[theEvent charactersIgnoringModifiers] characterAtIndex:0];
+	NSUInteger modifiers = [theEvent modifierFlags];
+	// The shortcut's key with ⌘, ⌥ or ⌃ goes through the clippings. Without them it is a letter to
+	// search for, unless it types none, as a function key does.
+	if ( [theEvent keyCode] == mainHotKeyCode
+		&& ( ( modifiers & ( NSEventModifierFlagCommand | NSEventModifierFlagOption | NSEventModifierFlagControl ) )
+			|| !FCIsTypedText([theEvent characters]) ) ) {
+		if ( modifiers & NSEventModifierFlagShift )
+			[self stackUp];
+		else
+			[self stackDown];
+		return;
+	}
+	switch ( pressed ) {
+		case 0x1B: // Esc
+			[self hideApp];
 			return;
-		}
-		unichar pressed = [[theEvent charactersIgnoringModifiers] characterAtIndex:0];
-        NSUInteger modifiers = [theEvent modifierFlags];
-		switch (pressed) {
-			case 0x1B:
-				[self hideApp];
-				break;
-            case 0xD: // Enter or Return
-				[self pasteFromStack];
-				break;
-			case 0x3:
-                [self moveItemAtStackPositionToTopOfStack];
-                break;
-            case 0x2C: // Comma
-                if ( modifiers & NSCommandKeyMask ) {
-                    [self showPreferencePanel:nil];
-                }
-                break;
-			case NSUpArrowFunctionKey: 
-			case NSLeftArrowFunctionKey: 
-            case 0x6B: // k
-				[self stackUp];
-				break;
-			case NSDownArrowFunctionKey: 
-			case NSRightArrowFunctionKey:
-            case 0x6A: // j
-				[self stackDown];
-				break;
-            case NSHomeFunctionKey:
-				if ( [flycutOperator setStackPositionToFirstItem] ) {
-					[self updateBezel];
-				}
-				break;
-            case NSEndFunctionKey:
-				if ( [flycutOperator setStackPositionToLastItem] ) {
-					[self updateBezel];
-				}
-				break;
-            case NSPageUpFunctionKey:
-				if ( [flycutOperator setStackPositionToTenMoreRecent] ) {
-					[self updateBezel];
-				}
-				break;
-			case NSPageDownFunctionKey:
-				if ( [flycutOperator setStackPositionToTenLessRecent] ) {
-                    [self updateBezel];
-                }
-				break;
-			case NSBackspaceCharacter:
-            case NSDeleteCharacter:
-                if ( [flycutOperator clearItemAtStackPosition] ) {
-                    [self updateBezel];
-                    [self updateMenu];
-                }
-                break;
-            case NSDeleteFunctionKey: break;
-			case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: 				// Numeral 
-			case 0x35: case 0x36: case 0x37: case 0x38: case 0x39:
-				// We'll currently ignore the possibility that the user wants to do something with shift.
-				// First, let's set the new stack count to "10" if the user pressed "0"
-				newStackPosition = pressed == 0x30 ? 9 : [[NSString stringWithCharacters:&pressed length:1] intValue] - 1;
-				if ( [flycutOperator setStackPositionTo: newStackPosition] ) {
-					[self fillBezel];
-				}
-				break;
-            case 's': case 'S': // Save / Save-and-delete
-                {
-                    bool success = [flycutOperator saveFromStack];
-                    [self performSelector:@selector(hideApp) withObject:nil afterDelay:0.2];
-                    [self restoreStashedStoreAndUpdate];
+		case 0xD: // Return
+		case 0x3: // Enter
+			[self pasteFromStack];
+			return;
+		case NSUpArrowFunctionKey:
+			[self stackUp];
+			return;
+		case NSDownArrowFunctionKey:
+			[self stackDown];
+			return;
+		case NSBackspaceCharacter:
+		case NSDeleteCharacter:
+			// Never removes a clipping.
+			if ( [bezelSearch length] > 0 ) {
+				NSRange last = [bezelSearch rangeOfComposedCharacterSequenceAtIndex:[bezelSearch length] - 1];
+				[self setBezelSearch:[bezelSearch substringToIndex:last.location]];
+			}
+			return;
+	}
+	// Text, also with ⌘ or ⌃ still held from the shortcut: then the characters without them.
+	NSString *typed = ( modifiers & ( NSEventModifierFlagCommand | NSEventModifierFlagControl ) )
+		? [theEvent charactersIgnoringModifiers] : [theEvent characters];
+	if ( !FCIsTypedText(typed) )
+		return;
+	// From the first character on, the bezel stays open when the shortcut's keys are let go, as
+	// with "stickyBezel", until a clipping is pasted or the bezel closes.
+	isBezelPinned = YES;
+	[self setBezelSearch:[( bezelSearch ? bezelSearch : @"" ) stringByAppendingString:typed]];
+}
 
-                    if ( success ) {
-                        if ( modifiers & NSShiftKeyMask ) {
-                            [flycutOperator clearItemAtStackPosition];
-                            [self updateBezel];
-                            [self updateMenu];
-                        }
-                    }
-                }
-                break;
-            default: // It's not a navigation/application-defined thing, so let's figure out what to do with it.
-				DLog(@"PRESSED %d", pressed);
-				DLog(@"CODE %ld", (long)mainHotKeyCode);
-				break;
-		}		
-    }
+// Sets what was typed in the search field, nil to hide the field, and shows the newest clipping
+// that contains it.
+- (void)setBezelSearch:(NSString *)search
+{
+	[bezelSearch release];
+	bezelSearch = [search copy];
+	[self findBezelSearchMatchesKeepingShown:NO];
+	[self showStackPositionInBezel];
+}
+
+// Finds the clippings that contain the search and moves to one of them: the newest, or with
+// keepsShown, the one shown if it still contains the search (after the history changed).
+- (void)findBezelSearchMatchesKeepingShown:(BOOL)keepsShown
+{
+	[bezelSearchMatches release];
+	bezelSearchMatches = nil;
+	bezelSearchMatch = 0;
+	if ( [bezelSearch length] == 0 )
+		return;
+	bezelSearchMatches = [[flycutOperator previousIndexes:[flycutOperator jcListCount] containing:bezelSearch] retain];
+	if ( [bezelSearchMatches count] == 0 )
+		return;
+	NSUInteger shown = [bezelSearchMatches indexOfObject:@([flycutOperator stackPosition])];
+	if ( keepsShown && shown != NSNotFound )
+		bezelSearchMatch = shown;
+	[flycutOperator setStackPositionTo:[bezelSearchMatches[bezelSearchMatch] intValue]];
+}
+
+// Shows one of the clippings that contain the search, counted from the newest. Past either end it
+// stops there, or with "wraparoundBezel" starts again at the other end, as without a search.
+- (void)showBezelSearchMatch:(NSInteger)index
+{
+	NSInteger count = (NSInteger)[bezelSearchMatches count];
+	if ( count == 0 )
+		return;
+	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"wraparoundBezel"] )
+		index = ( index % count + count ) % count;
+	else
+		index = MIN(MAX(index, 0), count - 1);
+	bezelSearchMatch = (NSUInteger)index;
+	[flycutOperator setStackPositionTo:[bezelSearchMatches[bezelSearchMatch] intValue]];
+	[self fillBezel];
+}
+
+// Whether something was typed in the bezel's search field and no clipping contains it.
+- (BOOL)bezelSearchFoundNothing
+{
+	return [bezelSearch length] > 0 && [bezelSearchMatches count] == 0;
 }
 
 -(void) processBezelMouseEvents:(NSEvent *)theEvent {
@@ -816,8 +821,17 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 
 - (void) updateBezel
 {
+	// The history may have changed, and with it the clippings that contain the search.
+	if ( [bezelSearch length] > 0 )
+		[self findBezelSearchMatchesKeepingShown:YES];
+	[self showStackPositionInBezel];
+}
+
+- (void) showStackPositionInBezel
+{
 	[flycutOperator adjustStackPositionIfOutOfBounds];
 	if ([flycutOperator jcListCount] == 0) { // empty
+		[bezel setSearch:bezelSearch];
 		[bezel setText:@""];
 		[bezel setCharString:@"Empty"];
         [bezel setSource:@""];
@@ -852,6 +866,12 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 {
 	isBezelDisplayed = NO; // Before orderOut:, since that triggers windowDidResignKey:.
 	[bezel orderOut:nil];
+	// The next time, the bezel opens without the search field.
+	[bezelSearch release];
+	bezelSearch = nil;
+	[bezelSearchMatches release];
+	bezelSearchMatches = nil;
+	[bezel setSearch:nil];
 	[bezel setCharString:@"Empty"];
 }
 
@@ -874,9 +894,8 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 		//Do NOT activate the app so focus stays on app the user is interacting with
 		//https://github.com/TermiT/Flycut/issues/45
 		//[NSApp activateIgnoringOtherApps:YES];
-		if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"stickyBezel"] ) {
-			isBezelPinned = YES;
-		}
+		// Not pinned by a search that ended without hideApp.
+		isBezelPinned = [[NSUserDefaults standardUserDefaults] boolForKey:@"stickyBezel"];
 		[self showBezel];
 	} else {
 		[self stackDown];
@@ -1055,6 +1074,10 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 
 -(void) stackDown
 {
+	if ( [bezelSearch length] > 0 ) {
+		[self showBezelSearchMatch:(NSInteger)bezelSearchMatch + 1];
+		return;
+	}
 	if ( [flycutOperator setStackPositionToOneLessRecent] ) {
 		[self fillBezel];
 	}
@@ -1062,9 +1085,22 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 
 -(void) fillBezel
 {
+    [bezel setSearch:bezelSearch]; // before the text, which starts where the search is found
+    if ( [self bezelSearchFoundNothing] ) {
+        [bezel setText:@""];
+        [bezel setCharString:@"No clippings found"];
+        [bezel setSource:@""];
+        [bezel setDate:@""];
+        [bezel setSourceIcon:nil];
+        return;
+    }
     FlycutClipping* clipping = [flycutOperator clippingAtStackPosition];
     [bezel setText:[NSString stringWithFormat:@"%@", [clipping contents]]];
-    [bezel setCharString:[NSString stringWithFormat:@"%d of %d", [flycutOperator stackPosition] + 1, [flycutOperator jcListCount]]];
+    // While searching, the position among the clippings that contain the search.
+    if ( [bezelSearch length] > 0 )
+        [bezel setCharString:[NSString stringWithFormat:@"%d of %d", (int)bezelSearchMatch + 1, (int)[bezelSearchMatches count]]];
+    else
+        [bezel setCharString:[NSString stringWithFormat:@"%d of %d", [flycutOperator stackPosition] + 1, [flycutOperator jcListCount]]];
     NSString *localizedName = [clipping appLocalizedName];
     if ( nil == localizedName )
         localizedName = @"";
@@ -1081,6 +1117,10 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 
 -(void) stackUp
 {
+	if ( [bezelSearch length] > 0 ) {
+		[self showBezelSearchMatch:(NSInteger)bezelSearchMatch - 1];
+		return;
+	}
 	if ( [flycutOperator setStackPositionToOneMoreRecent] ) {
 		[self fillBezel];
 	}
@@ -1163,6 +1203,8 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 }
 
 - (void) dealloc {
+	[bezelSearch release];
+	[bezelSearchMatches release];
 	[bezel release];
 	[settingsWindowController release];
 	[super dealloc];

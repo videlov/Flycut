@@ -16,10 +16,6 @@
 #import "FlycutOperator.h"
 #import "MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync.h"
 
-#ifdef FLYCUT_MAC
-#import "AppController.h"
-#endif
-
 @implementation FlycutOperator {
 	NSDateFormatter *dateFormatterForFilename;
 	NSDateFormatter *dateFormatterForDirectory;
@@ -222,16 +218,6 @@
 	return nil;
 }
 
-- (bool)saveFromStack
-{
-    return [self saveFromStackWithPrefix:@""];
-}
-
-- (bool)saveFromStackWithPrefix:(NSString*) prefix
-{
-	return [self saveFromStore:clippingStore atIndex:stackPosition withPrefix:prefix];
-}
-
 - (bool)saveFromStore:(FlycutStore*)store atIndex:(int)index withPrefix:(NSString*) prefix
 {
 #ifdef SANDBOXING
@@ -272,30 +258,10 @@
         NSString *fileNameWithPath = nil;
 
 #ifdef FLYCUT_MAC
-        if ([AppController isAppSandboxed] && ![prefix isEqualToString:@"Autosave "]) {
-            // Since the app is sandboxed and this is not an auto-save, the user might want to say where to save it rather than just put it in ~/Library/Containers/..., so show a save dialog.
-
-            // Set the default name for the file and show the panel.
-            NSSavePanel* panel = [NSSavePanel savePanel];
-            [panel setNameFieldStringValue:fileName];
-            [panel setLevel:NSModalPanelWindowLevel];
-            [panel setAllowedFileTypes:@[@"txt"]];
-            if ([panel runModal] == NSFileHandlingPanelOKButton)
-            {
-                fileNameWithPath = [panel URL].path;
-            }
-        } else {
-            if ([prefix isEqualToString:@"Autosave "]) {
-                NSURL* autoSaveToLocation = [[NSUserDefaults standardUserDefaults] URLForKey:@"autoSaveToLocation"];
-                if (autoSaveToLocation) {
-                    baseDirectoryString = autoSaveToLocation.path;
-                }
-            } else {
-                NSURL* saveToLocation = [[NSUserDefaults standardUserDefaults] URLForKey:@"saveToLocation"];
-                if (saveToLocation) {
-                    baseDirectoryString = saveToLocation.path;
-                }
-            }
+        // Flycut for macOS saves only clippings that drop out of the history.
+        NSURL* autoSaveToLocation = [[NSUserDefaults standardUserDefaults] URLForKey:@"autoSaveToLocation"];
+        if (autoSaveToLocation) {
+            baseDirectoryString = autoSaveToLocation.path;
         }
 #endif
 

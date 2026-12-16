@@ -53,7 +53,6 @@
 -(int)stackPosition;
 -(NSString*)getPasteFromStackPosition;
 -(NSString*)getPasteFromIndex:(int) position;
--(bool) saveFromStack;
 -(bool)clearItemAtStackPosition;
 -(void)clearList;
 -(void)mergeList;
