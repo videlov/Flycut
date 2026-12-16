@@ -11,8 +11,6 @@
 
 
 #import <Cocoa/Cocoa.h>
-#import "RoundRecBezierPath.h"
-#import "RoundRecTextField.h"
 
 @protocol BezelWindowDelegate <NSWindowDelegate>
 
@@ -22,39 +20,22 @@
 
 @end
 
+@class FCBezelContent;
+
+// The panel that the Flycut shortcut opens. Its content is SwiftUI (BezelView.swift); the panel
+// passes keys, the scroll wheel and clicks to its delegate.
 @interface BezelWindow : NSPanel {
-	// "n of n" text in bezel
-	NSString			*charString; // Slightly misleading, as this can be longer than one character
-	NSString			*title;
-	// Clipping text shown in bezel
-	NSString			*bezelText;
-	NSString			*sourceText;
-	NSString			*dateText;
-	NSImage			 *sourceIconImage;
-	NSImage				*icon;
-	Boolean			 showSourceField;
-	NSImageView		 *sourceIcon;
-	RoundRecTextField	*sourceFieldBackground;
-	RoundRecTextField	*sourceFieldApp;
-	RoundRecTextField	*sourceFieldDate;
-	RoundRecTextField	*textField;
-	RoundRecTextField	*charField;
-	NSImageView			*iconView;
+	FCBezelContent			*content;
 	id<BezelWindowDelegate>	delegate;
-    Boolean             color;
 }
 
+// contentRect is the bezel itself; the window is larger by the room for its shadow.
 - (id)initWithContentRect:(NSRect)contentRect
 				styleMask:(NSUInteger)aStyle
 				  backing:(NSBackingStoreType)bufferingType
 					defer:(BOOL)flag
 			   showSource:(BOOL)showSource;
 
-- (NSColor *)roundedBackgroundWithRect:(NSRect)bgRect withRadius:(float)radius withAlpha:(float)alpha;
-- (NSColor *)sizedBezelBackgroundWithRadius:(float)radius withAlpha:(float)alpha;
-
-- (NSString *)title;
-- (void)setTitle:(NSString *)newTitle;
 - (NSString *)text;
 - (void)setText:(NSString *)newText;
 - (void)setColor:(BOOL)value;
@@ -63,6 +44,9 @@
 - (void)setSource:(NSString *)newSource;
 - (void)setDate:(NSString *)newDate;
 - (void)setSourceIcon:(NSImage *)newSourceIcon;
+- (void)setShowSource:(BOOL)showSource;
+// The size of the bezel itself; the window is larger by the room for its shadow.
+- (void)setBezelSize:(NSSize)size;
 
 - (id<BezelWindowDelegate>)delegate;
 - (void)setDelegate:(id<BezelWindowDelegate>)newDelegate;

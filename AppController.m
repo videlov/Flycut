@@ -15,15 +15,53 @@
 #import "AppController.h"
 #import "SGHotKey.h"
 #import "SGHotKeyCenter.h"
-#import "SRRecorderCell.h"
-#import "UKLoginItemRegistry.h"
 #import "NSWindow+TrueCenter.h"
-#import "NSWindow+ULIZoomEffect.h"
+#import "Flycut-Swift.h"
 #import "MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync.h"
 #import <ApplicationServices/ApplicationServices.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import <Carbon/Carbon.h>
+
+@interface AppController () <FCSettingsDelegate>
+@end
+
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+// Whether the login items list (the old API, as UKLoginItemRegistry used it) has an entry for this
+// app; with remove, also removes it.
+static BOOL FCFlycut1LoginItem(BOOL remove)
+{
+	BOOL found = NO;
+	NSString *appPath = [[[[NSBundle mainBundle] bundleURL] URLByResolvingSymlinksInPath] path];
+	LSSharedFileListRef list = LSSharedFileListCreate(NULL, kLSSharedFileListSessionLoginItems, NULL);
+	if ( list ) {
+		UInt32 seed = 0;
+		NSArray *items = [(NSArray *)LSSharedFileListCopySnapshot(list, &seed) autorelease];
+		for ( id item in items ) {
+			LSSharedFileListItemRef itemRef = (LSSharedFileListItemRef)item;
+			CFURLRef url = LSSharedFileListItemCopyResolvedURL(itemRef, kLSSharedFileListNoUserInteraction | kLSSharedFileListDoNotMountVolumes, NULL);
+			if ( url ) {
+				if ( [[[(NSURL *)url URLByResolvingSymlinksInPath] path] isEqualToString:appPath] ) {
+					found = YES;
+					if ( remove )
+						LSSharedFileListItemRemove(list, itemRef);
+				}
+				CFRelease(url);
+			}
+		}
+		CFRelease(list);
+	}
+	return found;
+}
+
+// Removes the ways Flycut 1 opened at login: its entry in the login items list and its helper app.
+static void FCRemoveFlycut1LoginItems(void)
+{
+	FCFlycut1LoginItem(YES);
+	SMLoginItemSetEnabled(CFSTR("com.generalarcade.flycuthelper"), false);
+}
+#pragma clang diagnostic pop
 
 @implementation AppController
 
@@ -109,7 +147,7 @@
 
 - (void)registerOrDeregisterICloudSync
 {
-	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
+	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
 		[[MJCloudKitUserDefaultsSync sharedSync] removeNotificationsFor:MJSyncNotificationChanges forTarget:self];
 		[[MJCloudKitUserDefaultsSync sharedSync] addNotificationFor:MJSyncNotificationChanges withSelector:@selector(checkPreferencesChanges:) withTarget: self];
 		// Not registering for conflict notifications, since we just sync settings, and if the settings are conflictingly adjusted simultaneously on two systems there is nothing to say which setting is better.
@@ -166,15 +204,6 @@
 
 - (void)awakeFromNib
 {
-	[self buildAppearancesPreferencePanel];
-
-	// We no longer get autosave from ShortcutRecorder, so let's set the recorder by hand
-	if ( [[NSUserDefaults standardUserDefaults] dictionaryForKey:@"ShortcutRecorder mainHotkey"] ) {
-		[mainRecorder setKeyCombo:SRMakeKeyCombo([[[[NSUserDefaults standardUserDefaults] dictionaryForKey:@"ShortcutRecorder mainHotkey"] objectForKey:@"keyCode"] intValue],
-												 [[[[NSUserDefaults standardUserDefaults] dictionaryForKey:@"ShortcutRecorder mainHotkey"] objectForKey:@"modifierFlags"] intValue] )
-		];
-	};
-
 	// Initialize the FlycutOperator
 	flycutOperator = [[FlycutOperator alloc] init];
 	flycutOperator.delegate = self;
@@ -188,11 +217,14 @@
     [bezel setColor:NO];
     
 	// Set up the bezel window
-	[self setupBezel:nil];
+	[self setupBezel];
 
 	// Set up the bezel date formatter
 	dateFormat = [[NSDateFormatter alloc] init];
-	[dateFormat setDateFormat:@"EEEE, MMMM dd 'at' h:mm a"];
+	// "Today at 11:05", in the user's language and format
+	[dateFormat setDateStyle:NSDateFormatterMediumStyle];
+	[dateFormat setTimeStyle:NSDateFormatterShortStyle];
+	[dateFormat setDoesRelativeDateFormatting:YES];
 
 	// Create our pasteboard interface
     jcPasteboard = [NSPasteboard generalPasteboard];
@@ -202,7 +234,6 @@
 	// Build the statusbar menu
     statusItem = [[[NSStatusBar systemStatusBar]
             statusItemWithLength:NSVariableStatusItemLength] retain];
-    [statusItem setHighlightMode:YES];
     [self switchMenuIconTo: [[NSUserDefaults standardUserDefaults] integerForKey:@"menuIcon"]];
     // The menu is not attached to the status item permanently.  The search field only works while Flycut is the
     // active application, and activating while the menu is already tracking closes it (and on macOS 27 reopening it
@@ -212,6 +243,7 @@
     [[statusItem button] sendActionOn:(NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp)];
     [jcMenu setDelegate:self];
     jcMenuBaseItemsCount = [[[[jcMenu itemArray] reverseObjectEnumerator] allObjects] count];
+    [self addMenuSymbols];
     [statusItem setEnabled:YES];
 
     // If our preferences indicate that we are saving, we may have loaded the dictionary from the
@@ -232,34 +264,21 @@
 	[[NSRunLoop currentRunLoop] addTimer:pollPBTimer forMode:NSRunLoopCommonModes];
 
     // Finish up
-	srTransformer = [[[SRKeyCodeTransformer alloc] init] retain];
     pbBlockCount = [[NSNumber numberWithInt:0] retain];
     [pollPBTimer fire];
     
     
-    // The load-on-startup check can be really slow, so this will be dispatched out so our thread isn't blocked.
-    dispatch_queue_t queue = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
-    dispatch_async(queue, ^{
-        // FIXME: Should ask Gennadii if the "#ifdef SANDBOXING" should be removed and replaced with "if ([AppController isAppSandboxed])"
-#ifdef SANDBOXING
-        NSPredicate *predicate = [NSPredicate predicateWithFormat:@"bundleIdentifier == %@", kFlycutHelperId];
-        NSArray *helperApp = [[[NSWorkspace sharedWorkspace] runningApplications] filteredArrayUsingPredicate:predicate];
-        BOOL helperLaunched = ([helperApp count] != 0);
-        [[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:helperLaunched]
-                                                            forKey:@"loadOnStartup"];
-#else
+    // Open at login is the app's own login item now (SMAppService), which the Settings switch controls. Flycut 1
+    // kept it in the login items list or in a helper app: move that choice over once, then remove the old
+    // entries, which would open Flycut at login whatever the switch says.
+    if ( ![[NSUserDefaults standardUserDefaults] boolForKey:@"loginItemMigrated"] ) {
+        if ( FCFlycut1LoginItem(NO) )
+            [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"loadOnStartup"];
+        [FCLoginItem migrateIfNeeded];
+        if ( [FCLoginItem isEnabled] )
+            FCRemoveFlycut1LoginItems();
+    }
 
-        // This can take five seconds, perhaps more, so do it in the background instead of holding up opening of the preference panel.
-        int checkLoginRegistry = [UKLoginItemRegistry indexForLoginItemWithPath:[[NSBundle mainBundle] bundlePath]];
-        if ( checkLoginRegistry >= 1 ) {
-            [[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:YES]
-                                                     forKey:@"loadOnStartup"];
-        } else {
-            [[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-                                                     forKey:@"loadOnStartup"];
-        }
-#endif
-    });
     [self registerOrDeregisterICloudSync];
 
     [NSApp activateIgnoringOtherApps: YES];
@@ -368,23 +387,11 @@
 -(bool)toggleMenuIconDisabled
 {
     // Toggles the "disabled" look of the menu icon.  Returns if the icon looks disabled or not, allowing the caller to decide if anything is actually being disabled or if they just wanted the icon to be a status display.
-    if (nil == statusItemText)
-    {
-        statusItemText = [statusItem title];
-        statusItemImage = [statusItem image];
-        [statusItem setTitle: @""];
-        [statusItem setImage: [NSImage imageNamed:@"com.generalarcade.flycut.xout.16.png"]];
-        return true;
-    }
-    else
-    {
-        [statusItem setTitle: statusItemText];
-        [statusItem setImage: statusItemImage];
-        statusItemText = nil;
-        statusItemImage = nil;
-    }
-    return false;
+    menuIconDisabled = !menuIconDisabled;
+    [self switchMenuIconTo:(int)[[NSUserDefaults standardUserDefaults] integerForKey:@"menuIcon"]];
+    return menuIconDisabled;
 }
+
 
 - (void)activateSearchBox
 {
@@ -400,38 +407,13 @@
     [[NSApplication sharedApplication] orderFrontStandardAboutPanel:sender];
 }
 
--(IBAction) setBezelAlpha:(id)sender
-{
-	// In a masterpiece of poorly-considered design--because I want to eventually 
-	// allow users to select from a variety of bezels--I've decided to create the
-	// bezel programatically, meaning that I have to go through AppController as
-	// a cutout to allow the user interface to interact w/the bezel.
-	[bezel setAlpha:[sender floatValue]];
-}
-
--(IBAction) setBezelWidth:(id)sender
-{
-    NSSize bezelSize = NSMakeSize([sender floatValue], bezel.frame.size.height);
-	NSRect windowFrame = NSMakeRect( 0, 0, bezelSize.width, bezelSize.height);
-	[bezel setFrame:windowFrame display:NO];
-    [bezel trueCenter];
-}
-
--(IBAction) setBezelHeight:(id)sender
-{
-    NSSize bezelSize = NSMakeSize(bezel.frame.size.width, [sender floatValue]);
-	NSRect windowFrame = NSMakeRect( 0, 0, bezelSize.width, bezelSize.height);
-	[bezel setFrame:windowFrame display:NO];
-    [bezel trueCenter];
-}
-
--(IBAction) setupBezel:(id)sender
+-(void) setupBezel
 {
     NSRect windowFrame = NSMakeRect(0, 0,
                                     [[NSUserDefaults standardUserDefaults] floatForKey:@"bezelWidth"],
                                     [[NSUserDefaults standardUserDefaults] floatForKey:@"bezelHeight"]);
     bezel = [[BezelWindow alloc] initWithContentRect:windowFrame
-                                           styleMask:NSBorderlessWindowMask
+                                           styleMask:NSWindowStyleMaskBorderless
                                              backing:NSBackingStoreBuffered
                                                defer:NO
                                           showSource:[[NSUserDefaults standardUserDefaults] boolForKey:@"displayClippingSource"]];
@@ -440,27 +422,44 @@
     [bezel setDelegate:self];
 }
 
--(IBAction) switchMenuIcon:(id)sender
+// Gives the bezel the look and size from the Settings window.
+-(void) applyBezelSettings
 {
-    [self switchMenuIconTo: [sender indexOfSelectedItem]];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [bezel setAlpha:[defaults floatForKey:@"bezelAlpha"]];
+    [bezel setShowSource:[defaults boolForKey:@"displayClippingSource"]];
+    [bezel setBezelSize:NSMakeSize([defaults floatForKey:@"bezelWidth"], [defaults floatForKey:@"bezelHeight"])];
+    [bezel trueCenter];
 }
+
 
 -(void) switchMenuIconTo:(int)number
 {
-    if (number == 1 ) {
-        [statusItem setTitle:@""];
-        [statusItem setImage:[NSImage imageNamed:@"com.generalarcade.flycut.black.16.png"]];
-    } else if (number == 2 ) {
-        [statusItem setImage:nil];
-        [statusItem setTitle:[NSString stringWithFormat:@"%C",0x2704]];
-    } else if ( number == 3 ) {
-        [statusItem setImage:nil];
-        [statusItem setTitle:[NSString stringWithFormat:@"%C",0x2702]];
-    } else {
-        [statusItem setTitle:@""];
-        [statusItem setImage:[NSImage imageNamed:@"com.generalarcade.flycut.16.png"]];
+    [[statusItem button] setTitle:@""];
+    [[statusItem button] setImage:[FCMenuIcons statusImageWithStyle:number disabled:menuIconDisabled]];
+}
+
+// SF Symbols for the fixed items of the status menu, as in the menus of macOS 26.
+- (void)addMenuSymbols
+{
+    for ( NSMenuItem *item in [jcMenu itemArray] ) {
+        SEL action = [item action];
+        NSString *symbol = nil;
+        if ( action == @selector(clearClippingList:) )
+            symbol = @"trash";
+        else if ( action == @selector(mergeClippingList:) )
+            symbol = @"arrow.trianglehead.merge";
+        else if ( action == @selector(showPreferencePanel:) )
+            symbol = @"gearshape";
+        else if ( action == @selector(activateAndOrderFrontStandardAboutPanel:) )
+            symbol = @"info.circle";
+        else if ( action == @selector(terminate:) )
+            symbol = @"power";
+        if ( symbol )
+            [FCMenuIcons setSymbol:symbol on:item];
     }
 }
+
 
 -(NSDictionary*) checkPreferencesChanges:(NSDictionary*)changes
 {
@@ -472,15 +471,10 @@
 	return nil;
 }
 
--(IBAction) setRememberNumPref:(id)sender
-{
-	[self checkRememberNumPref:[sender intValue] forPrimaryStore:YES];
-}
-
 -(int) checkRememberNumPref:(int)newRemember forPrimaryStore:(BOOL) isPrimaryStore
 {
 	int oldRemember = [flycutOperator rememberNum];
-	int setRemember = [flycutOperator setRememberNum:newRemember forPrimaryStore:YES];
+	int setRemember = [flycutOperator setRememberNum:newRemember forPrimaryStore:isPrimaryStore];
 
 	if ( isPrimaryStore )
 	{
@@ -501,11 +495,7 @@
 			}
 		}
 	}
-}
-
--(IBAction) setFavoritesRememberNumPref:(id)sender
-{
-	[self checkFavoritesRememberNumPref:[sender intValue]];
+	return setRemember;
 }
 
 -(void) checkFavoritesRememberNumPref:(int)newRemember
@@ -515,248 +505,43 @@
 	[flycutOperator restoreStashedStore];
 }
 
--(IBAction) setDisplayNumPref:(id)sender
-{
-	[self updateMenu];
-}
-
--(NSTextField*) preferencePanelSliderLabelForText:(NSString*)text aligned:(NSTextAlignment)alignment andFrame:(NSRect)frame
-{
-	NSTextField *newLabel = [[NSTextField alloc] initWithFrame:frame];
-	newLabel.editable = NO;
-	[newLabel setAlignment:alignment];
-	[newLabel setBordered:NO];
-	[newLabel setDrawsBackground:NO];
-	[newLabel setFont:[NSFont labelFontOfSize:10]];
-	[newLabel setStringValue:text];
-	return newLabel;
-}
-
--(NSBox*) preferencePanelSliderRowForText:(NSString*)title withTicks:(int)ticks minText:(NSString*)minText maxText:(NSString*)maxText minValue:(double)min maxValue:(double)max frameMaxY:(int)frameMaxY binding:(NSString*)keyPath action:(SEL)action
-{
-	NSRect panelFrame = [appearancePanel frame];
-
-	if ( frameMaxY < 0 )
-		frameMaxY = panelFrame.size.height-8;
-
-	int height = 63;
-
-	NSBox *newRow = [[NSBox alloc] initWithFrame:NSMakeRect(0, frameMaxY-height, panelFrame.size.width-10, height)];
-	[newRow setTitlePosition:NSNoTitle];
-	[newRow setBorderType:NSNoBorder];
-
-	[newRow addSubview:[self preferencePanelSliderLabelForText:title aligned:NSNaturalTextAlignment andFrame:NSMakeRect(8, 25, 100, 25)]];
-
-	[newRow addSubview:[self preferencePanelSliderLabelForText:minText aligned:NSLeftTextAlignment andFrame:NSMakeRect(113, 0, 151, 25)]];
-	[newRow addSubview:[self preferencePanelSliderLabelForText:maxText aligned:NSRightTextAlignment andFrame:NSMakeRect(109+310-151-4, 0, 151, 25)]];
-
-	NSSlider *newControl = [[NSSlider alloc] initWithFrame:NSMakeRect(109, 29, 310, 25)];
-
-	newControl.numberOfTickMarks=ticks;
-	[newControl setMinValue:min];
-	[newControl setMaxValue:max];
-
-	[self setBinding:@"value" forKey:keyPath andOrAction:action on:newControl];
-
-	[newRow addSubview:newControl];
-
-	return newRow;
-}
-
--(NSBox*) preferencePanelPopUpRowForText:(NSString*)title items:(NSArray*)items frameMaxY:(int)frameMaxY binding:(NSString*)keyPath action:(SEL)action
-{
-	NSRect panelFrame = [appearancePanel frame];
-
-	if ( frameMaxY < 0 )
-		frameMaxY = panelFrame.size.height-8;
-
-	int height = 40;
-
-	NSBox *newRow = [[NSBox alloc] initWithFrame:NSMakeRect(0, frameMaxY-height+5, panelFrame.size.width-10, height)];
-	[newRow setTitlePosition:NSNoTitle];
-	[newRow setBorderType:NSNoBorder];
-
-	[newRow addSubview:[self preferencePanelSliderLabelForText:title aligned:NSNaturalTextAlignment andFrame:NSMakeRect(8, -2, 100, 25)]];
-
-	NSPopUpButton *newControl = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(109, 4, 150, 25) pullsDown:NO];
-
-	[newControl addItemsWithTitles:items];
-
-	[self setBinding:@"selectedIndex" forKey:keyPath andOrAction:action on:newControl];
-
-	[newRow addSubview:newControl];
-
-	return newRow;
-}
-
--(NSBox*) preferencePanelCheckboxRowForText:(NSString*)title frameMaxY:(int)frameMaxY binding:(NSString*)keyPath action:(SEL)action
-{
-	NSRect panelFrame = [appearancePanel frame];
-
-	if ( frameMaxY < 0 )
-		frameMaxY = panelFrame.size.height-8;
-
-	int height = 40;
-
-	NSBox *newRow = [[NSBox alloc] initWithFrame:NSMakeRect(0, frameMaxY-height+5, panelFrame.size.width-10, height)];
-	[newRow setTitlePosition:NSNoTitle];
-	[newRow setBorderType:NSNoBorder];
-
-	NSButton *newControl = [[NSButton alloc] initWithFrame:NSMakeRect(8, 4, panelFrame.size.width-20, 25)];
-
-	[newControl setButtonType:NSSwitchButton];
-	[newControl setTitle:title];
-
-	[self setBinding:@"value" forKey:keyPath andOrAction:action on:newControl];
-
-	[newRow addSubview:newControl];
-
-	return newRow;
-}
-
--(void)setBinding:(NSString*)binding forKey:(NSString*)keyPath andOrAction:(SEL)action on:(NSControl*)newControl
-{
-	[newControl bind:binding
-			toObject:[NSUserDefaults standardUserDefaults]
-		 withKeyPath:keyPath
-			 options:[NSDictionary dictionaryWithObject:[NSNumber numberWithBool:YES]
-												 forKey:@"NSContinuouslyUpdatesValue"]];
-	if ( nil != action )
-	{
-		[newControl setTarget:self];
-		[newControl setAction:action];
-	}
-}
-
--(void) buildAppearancesPreferencePanel
-{
-	NSRect screenFrame = [[NSScreen mainScreen] frame];
-
-	int nextYMax = -1;
-	NSView *row = [self preferencePanelSliderRowForText:@"Bezel transparency"
-											 withTicks:16
-											   minText:@"Lighter"
-											   maxText:@"Darker"
-											  minValue:0.1
-											  maxValue:0.9
-											 frameMaxY:nextYMax
-											   binding:@"bezelAlpha"
-												action:@selector(setBezelAlpha:)];
-	[appearancePanel addSubview:row];
-	nextYMax = row.frame.origin.y;
-
-	row = [self preferencePanelSliderRowForText:@"Bezel width"
-									  withTicks:50
-										minText:@"Smaller"
-										maxText:@"Bigger"
-									   minValue:200
-									   maxValue:screenFrame.size.width
-									  frameMaxY:nextYMax
-										binding:@"bezelWidth"
-										 action:@selector(setBezelWidth:)];
-	[appearancePanel addSubview:row];
-	nextYMax = row.frame.origin.y;
-
-	row = [self preferencePanelSliderRowForText:@"Bezel height"
-									  withTicks:50
-										minText:@"Smaller"
-										maxText:@"Bigger"
-									   minValue:200
-									   maxValue:screenFrame.size.height
-									  frameMaxY:nextYMax
-										binding:@"bezelHeight"
-										 action:@selector(setBezelHeight:)];
-	[appearancePanel addSubview:row];
-	nextYMax = row.frame.origin.y;
-
-	row = [self preferencePanelPopUpRowForText:@"Menu item icon"
-										 items:[NSArray arrayWithObjects:
-												@"Flycut icon",
-												@"Black Flycut icon",
-												@"White scissors",
-												@"Black scissors",nil]
-									 frameMaxY:nextYMax
-									   binding:@"menuIcon"
-										action:@selector(switchMenuIcon:)];
-	[appearancePanel addSubview:row];
-	nextYMax = row.frame.origin.y;
-
-//	row = [self preferencePanelCheckboxRowForText:@"Animate bezel appearance"
-//										frameMaxY:nextYMax
-//										  binding:@"popUpAnimation"
-//										   action:nil];
-//	[appearancePanel addSubview:row];
-//	nextYMax = row.frame.origin.y;
-
-    row = [self preferencePanelCheckboxRowForText:@"Show clipping source app and time"
-                                        frameMaxY:nextYMax
-                                          binding:@"displayClippingSource"
-                                           action:@selector(setupBezel:)];
-    [appearancePanel addSubview:row];
-    nextYMax = row.frame.origin.y;
-#ifdef SANDBOXING
-    // Hide the Save Clippings preferences. These work fine when sandboxed. They just save to somwehere under ~/Library/Containers. If SANDBOXING isn't set, automatic saving of forgotten clippings will go somewhere under ~/Library/Containers while manual saving (s or S in the bezel) will open an NSSavePanel to prompt the user to pick.
-    forgottenItemLabel.hidden = YES;
-    forgottenClippingsCheckbox.hidden = YES;
-    forgottenFavoritesCheckbox.hidden = YES;
-    savingSectionLabel.hidden = YES;
-    saveToLocationButton.hidden = YES;
-    autoSaveToLocationButton.hidden = YES;
-    saveFromBezelToLabel.hidden = YES;
-#endif
-    if ([AppController isAppSandboxed]) {
-        // Saving to a prior-selected location while sandboxed would be unpleasant, so these really should be disabled always when sandboxed but can still show where the saves happen so the user knows what to expect.
-        saveToLocationButton.enabled = NO;
-        [saveToLocationButton setTitle:@"Ask User"];
-        autoSaveToLocationButton.enabled = NO;
-        [autoSaveToLocationButton setTitle:@"App Sandbox"];
-    }
-}
-
 -(IBAction) showPreferencePanel:(id)sender
 {
     [currentRunningApplication release];
-    currentRunningApplication = nil; // So it doesn't get pulled foreground atop the preference panel.
-	if ([prefsPanel respondsToSelector:@selector(setCollectionBehavior:)])
-		[prefsPanel setCollectionBehavior:NSWindowCollectionBehaviorCanJoinAllSpaces];
-	[NSApp activateIgnoringOtherApps: YES];
-	[prefsPanel makeKeyAndOrderFront:self];
-	NSString *fileRoot = [[NSBundle mainBundle] pathForResource:@"acknowledgements" ofType:@"txt"];
-	NSString *contents = [NSString stringWithContentsOfFile:fileRoot
-												   encoding:NSUTF8StringEncoding
-													  error:NULL];
-	[acknowledgementsView setString:contents];
-	if (![AppController isAppSandboxed]) {
-		NSURL* saveToLocation = [[NSUserDefaults standardUserDefaults] URLForKey:@"saveToLocation"];
-		if (saveToLocation) {
-			[saveToLocationButton setTitle:[saveToLocation lastPathComponent]];
-		}
-		NSURL* autoSaveToLocation = [[NSUserDefaults standardUserDefaults] URLForKey:@"autoSaveToLocation"];
-		if (autoSaveToLocation) {
-			[autoSaveToLocationButton setTitle:[autoSaveToLocation lastPathComponent]];
-		}
-	}
-	[flycutOperator willShowPreferences];
+    currentRunningApplication = nil; // So it doesn't get pulled foreground atop the Settings window.
+    if ( nil == settingsWindowController )
+        settingsWindowController = [[FCSettingsWindowController alloc] initWithDelegate:self];
+    [flycutOperator willShowPreferences];
+    [settingsWindowController showSettings];
 }
 
--(IBAction)toggleLoadOnStartup:(id)sender {
-	// Since the control in Interface Builder is bound to User Defaults and sends this action, this method is called after User Defaults already reflects the newly-selected state and merely conveys that value to the relevant mechanisms rather than acting to negate the User Defaults state.
-	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"loadOnStartup"] ) {
-        // FIXME: Should ask Gennadii if the "#ifdef SANDBOXING" should be removed and replaced with "if ([AppController isAppSandboxed])"
-#ifdef SANDBOXING
-        SMLoginItemSetEnabled((__bridge CFStringRef)kFlycutHelperId, YES);
-#else
-    [UKLoginItemRegistry addLoginItemWithPath:[[NSBundle mainBundle] bundlePath] hideIt:NO];
-#endif
-	} else {
-        // FIXME: Should ask Gennadii if the "#ifdef SANDBOXING" should be removed and replaced with "if ([AppController isAppSandboxed])"
-#ifdef SANDBOXING
-        SMLoginItemSetEnabled((__bridge CFStringRef)kFlycutHelperId, NO);
-#else
-		[UKLoginItemRegistry removeLoginItemWithPath:[[NSBundle mainBundle] bundlePath]];
-#endif
-	}
+#pragma mark Settings window
+
+// The Settings window has changed the setting stored under this key.
+- (void)settingsDidChange:(NSString *)key
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    if ( [key isEqualToString:@"ShortcutRecorder mainHotkey"] )
+        [self toggleMainHotKey];
+    else if ( [key isEqualToString:@"rememberNum"] )
+        [self checkRememberNumPref:(int)[defaults integerForKey:key] forPrimaryStore:YES];
+    else if ( [key isEqualToString:@"favoritesRememberNum"] )
+        [self checkFavoritesRememberNumPref:(int)[defaults integerForKey:key]];
+    else if ( [key isEqualToString:@"displayNum"] )
+        [self updateMenu];
+    else if ( [key isEqualToString:@"menuIcon"] )
+        [self switchMenuIconTo:(int)[defaults integerForKey:key]];
+    else if ( [key isEqualToString:@"bezelAlpha"] || [key isEqualToString:@"bezelWidth"]
+             || [key isEqualToString:@"bezelHeight"] || [key isEqualToString:@"displayClippingSource"] )
+        [self applyBezelSettings];
+    else if ( [key isEqualToString:@"syncSettingsViaICloud"] )
+        [self toggleICloudSyncSettings];
+    else if ( [key isEqualToString:@"syncClippingsViaICloud"] )
+        [self toggleICloudSyncClippings];
+    else if ( [key isEqualToString:@"savePreference"] )
+        [self savePreferenceChanged];
 }
+
 
 - (void)restoreStashedStoreAndUpdate
 {
@@ -938,8 +723,10 @@
 - (void)processBezelKeyDown:(NSEvent *)theEvent {
 	int newStackPosition;
 	// AppControl should only be getting these directly from bezel via delegation
-	if ([theEvent type] == NSKeyDown) {
-		if ([theEvent keyCode] == [mainRecorder keyCombo].code ) {
+	if ([theEvent type] == NSEventTypeKeyDown) {
+		if ([[theEvent charactersIgnoringModifiers] length] == 0)
+			return; // a dead key
+		if ([theEvent keyCode] == mainHotKeyCode ) {
 			if ([theEvent modifierFlags] & NSShiftKeyMask) [self stackUp];
 			 else [self stackDown];
 			return;
@@ -1043,7 +830,7 @@
                 break;
             default: // It's not a navigation/application-defined thing, so let's figure out what to do with it.
 				DLog(@"PRESSED %d", pressed);
-				DLog(@"CODE %ld", (long)[mainRecorder keyCombo].code);
+				DLog(@"CODE %ld", (long)mainHotKeyCode);
 				break;
 		}		
     }
@@ -1067,7 +854,7 @@
 	[NSApp registerForRemoteNotificationTypes:NSRemoteNotificationTypeNone];// silent push notification!
 
 	//Create our hot key
-	[self toggleMainHotKey:[NSNull null]];
+	[self toggleMainHotKey];
 }
 
 // Remote Notifications (APN, aka Push Notifications) are only available on apps distributed via the App Store.
@@ -1159,7 +946,7 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	}
 }
 
-- (IBAction)toggleMainHotKey:(id)sender
+- (void)toggleMainHotKey
 {
 	if (mainHotKey != nil)
 	{
@@ -1167,18 +954,25 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 		[mainHotKey release];
 		mainHotKey = nil;
 	}
+	// The shortcut as ShortcutRecorder stored it: a key code and Cocoa modifier flags. Key code -1 is no shortcut.
+	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:@"ShortcutRecorder mainHotkey"];
+	mainHotKeyCode = stored ? [[stored objectForKey:@"keyCode"] integerValue] : -1;
+	if ( mainHotKeyCode < 0 )
+		return;
+	NSUInteger flags = [[stored objectForKey:@"modifierFlags"] unsignedIntegerValue];
 	mainHotKey = [[SGHotKey alloc] initWithIdentifier:@"mainHotKey"
-											   keyCombo:[SGKeyCombo keyComboWithKeyCode:[mainRecorder keyCombo].code
-																			  modifiers:[mainRecorder cocoaToCarbonFlags: [mainRecorder keyCombo].flags]]];
+											   keyCombo:[SGKeyCombo keyComboWithKeyCode:mainHotKeyCode
+																			  modifiers:[FCKeyboard carbonModifiersFromCocoa:flags]]];
 	[mainHotKey setName: @"Activate Flycut HotKey"]; //This is typically used by PTKeyComboPanel
 	[mainHotKey setTarget: self];
 	[mainHotKey setAction: @selector(hitMainHotKey:)];
 	[[SGHotKeyCenter sharedCenter] registerHotKey:mainHotKey];
 }
 
-- (IBAction)toggleICloudSyncSettings:(id)sender
+
+- (void)toggleICloudSyncSettings
 {
-	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
+	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
 		NSAlert *alert = [[NSAlert alloc] init];
 		[alert setMessageText:@"Warning"];
 		[alert addButtonWithTitle:@"Ok"];
@@ -1196,9 +990,9 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	[self registerOrDeregisterICloudSync];
 }
 
-- (IBAction)toggleICloudSyncClippings:(id)sender
+- (void)toggleICloudSyncClippings
 {
-	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncClippingsViaICloud"] ) {
+	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncClippingsViaICloud"] ) {
 		if ( [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] < 2 ) {
 			// Must set syncClippingsViaICloud = 2
 			NSAlert *alert = [[NSAlert alloc] init];
@@ -1221,9 +1015,9 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	[self registerOrDeregisterICloudSync];
 }
 
-- (IBAction)setSavePreference:(id)sender
+- (void)savePreferenceChanged
 {
-	if ( [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] < 2 ) {
+	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] < 2 ) {
 		if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncClippingsViaICloud"] ) {
 			// Must disable syncClippingsViaICloud
 			NSAlert *alert = [[NSAlert alloc] init];
@@ -1245,37 +1039,6 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 			[alert release];
 		}
 	}
-}
-
-- (IBAction)selectSaveLocation:(id)sender {
-	// Create and configure the panel.
-	NSOpenPanel* panel = [NSOpenPanel openPanel];
-	[panel retain];
-	[panel setCanChooseFiles:NO];
-	[panel setCanChooseDirectories:YES];
-	[panel setCanCreateDirectories:YES];
-	[panel setAllowsMultipleSelection:NO];
-	[panel setMessage:@"Select a directory."];
-
-	// Display the panel attached to the document's window.
-	[panel beginSheetModalForWindow:prefsPanel completionHandler:^(NSInteger result){
-		if (result == NSFileHandlingPanelOKButton) {
-			NSURL* url = [[panel URLs] firstObject];
-
-			[panel release];
-
-			if (!url) { return; }
-
-			if (sender == saveToLocationButton) {
-				[[NSUserDefaults standardUserDefaults] setURL:url forKey:@"saveToLocation"];
-			}
-			else if (sender == autoSaveToLocationButton) {
-				[[NSUserDefaults standardUserDefaults] setURL:url forKey:@"autoSaveToLocation"];
-			}
-			[sender setTitle:[url lastPathComponent]];
-		}
-
-	}];
 }
 
 -(IBAction)clearClippingList:(id)sender {
@@ -1412,26 +1175,6 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	}
 }
 
-- (void)setHotKeyPreferenceForRecorder:(SRRecorderControl *)aRecorder {
-	if (aRecorder == mainRecorder) {
-		[[NSUserDefaults standardUserDefaults] setObject:
-			[NSDictionary dictionaryWithObjects:[NSArray arrayWithObjects:[NSNumber numberWithInt:[mainRecorder keyCombo].code],[NSNumber numberWithInt:[mainRecorder keyCombo].flags],nil] forKeys:[NSArray arrayWithObjects:@"keyCode",@"modifierFlags",nil]]
-		forKey:@"ShortcutRecorder mainHotkey"];
-	}
-}
-
-- (BOOL)shortcutRecorder:(SRRecorderControl *)aRecorder isKeyCode:(NSInteger)keyCode andFlagsTaken:(NSUInteger)flags reason:(NSString **)aReason {
-	return NO;
-}
-
-- (void)shortcutRecorder:(SRRecorderControl *)aRecorder keyComboDidChange:(KeyCombo)newKeyCombo {
-	if (aRecorder == mainRecorder) {
-		[self toggleMainHotKey: aRecorder];
-		[self setHotKeyPreferenceForRecorder: aRecorder];
-	}
-	DLog(@"code: %ld, flags: %lu", (long)newKeyCombo.code, (unsigned long)newKeyCombo.flags);
-}
-
 - (NSString*)alertWithMessageText:(NSString*)message informationText:(NSString*)information buttonsTexts:(NSArray*)buttons {
 	NSAlert *alert = [[NSAlert alloc] init];
 	[alert setMessageText:message];
@@ -1510,8 +1253,9 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 
 - (void) dealloc {
 	[bezel release];
-	[srTransformer release];
+	[settingsWindowController release];
 	[super dealloc];
 }
+
 
 @end

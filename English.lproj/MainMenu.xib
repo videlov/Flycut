@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0" toolsVersion="19162" targetRuntime="MacOSX.Cocoa" propertyAccessControl="none" useAutolayout="YES">
+    <dependencies>
+        <deployment identifier="macosx"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.CocoaPlugin" version="19162"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <objects>
+        <customObject id="-2" userLabel="File's Owner" customClass="NSApplication">
+            <connections>
+                <outlet property="delegate" destination="213" id="214"/>
+            </connections>
+        </customObject>
+        <customObject id="-1" userLabel="First Responder" customClass="FirstResponder"/>
+        <customObject id="-3" userLabel="Application" customClass="NSObject"/>
+        <menu title="Menu" id="206" userLabel="Menu Extra Menu">
+            <items>
+                <menuItem title="Search…" keyEquivalent="f" id="YN8-VO-dct">
+                    <connections>
+                        <outlet property="view" destination="soE-fo-gFF" id="du3-U8-bG2"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Edit" hidden="YES" id="ii4-Z9-8og">
+                    <modifierMask key="keyEquivalentModifierMask"/>
+                    <menu key="submenu" title="Edit" id="3f5-DI-WVu">
+                        <items>
+                            <menuItem title="Undo" keyEquivalent="z" id="0Gd-Qv-HpZ">
+                                <connections>
+                                    <action selector="undo:" target="-1" id="dBT-Cb-iuX"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Redo" keyEquivalent="Z" id="2sv-UX-v94">
+                                <connections>
+                                    <action selector="redo:" target="-1" id="4yK-ph-g5W"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem isSeparatorItem="YES" id="M45-rP-Dj8"/>
+                            <menuItem title="Cut" keyEquivalent="x" id="TBW-6l-rql">
+                                <connections>
+                                    <action selector="cut:" target="-1" id="C3r-gw-llQ"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Copy" keyEquivalent="c" id="qpd-cG-H6x">
+                                <connections>
+                                    <action selector="copy:" target="-1" id="uE3-X9-pUT"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Paste" keyEquivalent="v" id="CTW-Uq-n67">
+                                <connections>
+                                    <action selector="paste:" target="-1" id="POD-XK-heD"/>
+                                </connections>
+                            </menuItem>
+                            <menuItem title="Select All" keyEquivalent="a" id="bvi-xi-6Xs">
+                                <connections>
+                                    <action selector="selectAll:" target="-1" id="qHT-39-dV1"/>
+                                </connections>
+                            </menuItem>
+                        </items>
+                    </menu>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="209">
+                    <modifierMask key="keyEquivalentModifierMask" command="YES"/>
+                </menuItem>
+                <menuItem title="Clear All" id="207">
+                    <connections>
+                        <action selector="clearClippingList:" target="213" id="404"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Merge All" id="ZiK-rh-Jic">
+                    <modifierMask key="keyEquivalentModifierMask"/>
+                    <connections>
+                        <action selector="mergeClippingList:" target="213" id="5fh-mR-OYH"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="Settings…" keyEquivalent="," id="208">
+                    <connections>
+                        <action selector="showPreferencePanel:" target="213" id="487"/>
+                    </connections>
+                </menuItem>
+                <menuItem title="About Flycut" id="210">
+                    <connections>
+                        <action selector="activateAndOrderFrontStandardAboutPanel:" target="213" id="735"/>
+                    </connections>
+                </menuItem>
+                <menuItem isSeparatorItem="YES" id="211">
+                    <modifierMask key="keyEquivalentModifierMask" command="YES"/>
+                </menuItem>
+                <menuItem title="Quit Flycut" keyEquivalent="q" id="212">
+                    <connections>
+                        <action selector="terminate:" target="-2" id="216"/>
+                    </connections>
+                </menuItem>
+            </items>
+            <point key="canvasLocation" x="131.5" y="150.5"/>
+        </menu>
+        <customObject id="213" userLabel="AppController" customClass="AppController">
+            <connections>
+                <outlet property="jcMenu" destination="206" id="215"/>
+                <outlet property="searchBox" destination="BYk-Gn-IDB" id="MpX-C1-cdn"/>
+            </connections>
+        </customObject>
+        <customView id="soE-fo-gFF">
+            <rect key="frame" x="0.0" y="0.0" width="384" height="34"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+            <subviews>
+                <searchField wantsLayer="YES" verticalHuggingPriority="750" fixedFrame="YES" allowsCharacterPickerTouchBarItem="YES" translatesAutoresizingMaskIntoConstraints="NO" id="BYk-Gn-IDB">
+                    <rect key="frame" x="20" y="6" width="352" height="22"/>
+                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                    <searchFieldCell key="cell" scrollable="YES" lineBreakMode="clipping" selectable="YES" editable="YES" sendsActionOnEndEditing="YES" borderStyle="bezel" usesSingleLineMode="YES" bezelStyle="round" sendsSearchStringImmediately="YES" id="tUr-do-VsB">
+                        <font key="font" metaFont="system"/>
+                        <color key="textColor" name="controlTextColor" catalog="System" colorSpace="catalog"/>
+                        <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                    </searchFieldCell>
+                    <connections>
+                        <action selector="searchItems:" target="213" id="9IB-LV-utg"/>
+                        <outlet property="delegate" destination="213" id="PRe-HH-Het"/>
+                    </connections>
+                </searchField>
+            </subviews>
+            <point key="canvasLocation" x="457" y="209"/>
+        </customView>
+    </objects>
+</document>

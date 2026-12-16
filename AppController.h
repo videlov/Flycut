@@ -15,22 +15,17 @@
 #import <Cocoa/Cocoa.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import "BezelWindow.h"
-#import "SRRecorderControl.h"
-#import "SRKeyCodeTransformer.h"
 #import "FlycutOperator.h"
 #import "SGHotKey.h"
 
 @class SGHotKey;
+@class FCSettingsWindowController;
 
 @interface AppController : NSObject <NSMenuDelegate, NSApplicationDelegate, FlycutStoreDelegate, FlycutOperatorDelegate, BezelWindowDelegate> {
     BezelWindow					*bezel;
 	SGHotKey					*mainHotKey;
-	IBOutlet SRRecorderControl	*mainRecorder;
-	IBOutlet NSPanel			*prefsPanel;
-	IBOutlet NSTextView			*acknowledgementsView;
-	IBOutlet NSBox			  *appearancePanel;
-	int							mainHotkeyModifiers;
-	SRKeyCodeTransformer        *srTransformer;
+	NSInteger					mainHotKeyCode; // the virtual key code of mainHotKey, or -1
+	FCSettingsWindowController	*settingsWindowController;
 	BOOL						isBezelDisplayed;
 	BOOL						isBezelPinned; // Currently not used
 	NSString					*currentKeycodeCharacter;
@@ -42,16 +37,7 @@
 
     // Status item -- the little icon in the menu bar
     NSStatusItem *statusItem;
-    NSString *statusItemText;
-    NSImage *statusItemImage;
-    
-    IBOutlet NSTextField *savingSectionLabel;
-    IBOutlet NSTextField *saveFromBezelToLabel;
-    IBOutlet NSTextField *forgottenItemLabel;
-    IBOutlet NSButton *forgottenFavoritesCheckbox;
-    IBOutlet NSButton *forgottenClippingsCheckbox;
-    IBOutlet NSButton *saveToLocationButton;
-    IBOutlet NSButton *autoSaveToLocationButton;
+    BOOL menuIconDisabled; // Option-click on the icon: Flycut ignores the clipboard
     // The menu attatched to same
     IBOutlet NSMenu *jcMenu;
     int jcMenuBaseItemsCount;
@@ -60,8 +46,6 @@
     dispatch_queue_t menuQueue;
     NSRunningApplication *currentRunningApplication;
     BOOL statusMenuOpenPending; // Set between a click on the status item and the menu actually opening (we activate Flycut first).
-    IBOutlet NSSlider * heightSlider;
-    IBOutlet NSSlider * widthSlider;
     
     // A timer which will let us check the pasteboard;
     // this should default to every .5 seconds but be user-configurable
@@ -110,20 +94,9 @@
 -(IBAction) processMenuClippingSelection:(id)sender;
 -(IBAction) activateAndOrderFrontStandardAboutPanel:(id)sender;
 
-// Preference related
+// Settings related
 -(IBAction) showPreferencePanel:(id)sender;
--(IBAction) setRememberNumPref:(id)sender;
--(IBAction) setFavoritesRememberNumPref:(id)sender;
--(IBAction) setDisplayNumPref:(id)sender;
--(IBAction) setBezelAlpha:(id)sender;
--(IBAction) setBezelHeight:(id)sender;
--(IBAction) setBezelWidth:(id)sender;
--(IBAction) switchMenuIcon:(id)sender;
--(IBAction) toggleLoadOnStartup:(id)sender;
--(IBAction) toggleMainHotKey:(id)sender;
--(IBAction) toggleICloudSyncSettings:(id)sender;
--(IBAction) toggleICloudSyncClippings:(id)sender;
--(IBAction) setSavePreference:(id)sender;
--(void) setHotKeyPreferenceForRecorder:(SRRecorderControl *)aRecorder;
+-(void) settingsDidChange:(NSString *)key;
+-(void) toggleMainHotKey;
 
 @end
