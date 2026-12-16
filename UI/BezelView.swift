@@ -10,6 +10,7 @@
 
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What the bezel shows: one clipping, where it is in the list, and where it came from.
 final class BezelModel: ObservableObject {
@@ -118,8 +119,10 @@ struct BezelView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Always the same height, so that the clipping starts at the same place for every clipping,
+    /// with or without an app icon, and while a search finds none.
     private var showsHeader: Bool {
-        model.showsSource && !model.source.isEmpty
+        model.showsSource
     }
 
     /// Darker with a higher "bezelAlpha".
@@ -131,17 +134,17 @@ struct BezelView: View {
     /// The app the clipping came from, and when.
     private var header: some View {
         HStack(spacing: 10) {
-            if let icon = model.icon, !model.source.isEmpty {
-                Image(nsImage: icon)
+            if !model.source.isEmpty {
+                Image(nsImage: model.icon ?? Self.appIcon)
                     .resizable()
                     .interpolation(.high)
                     .frame(width: 30, height: 30)
+                Text(verbatim: model.source)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(1)
             }
-            Text(verbatim: model.source)
-                .font(.headline)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(1)
             Spacer(minLength: 8)
             Text(verbatim: model.date)
                 .font(.subheadline)
@@ -149,8 +152,12 @@ struct BezelView: View {
                 .lineLimit(1)
                 .truncationMode(.head)
         }
+        .frame(height: 30)
         .padding(.horizontal, 4)
     }
+
+    /// For an app whose icon Flycut doesn't know.
+    private static let appIcon = NSWorkspace.shared.icon(for: .applicationBundle)
 
     /// The clipping's text, from its start, as much as fits.
     private var clipping: some View {

@@ -1110,6 +1110,16 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
     NSImage* icon = nil;
     if (nil != [clipping appBundleURL])
         icon = [[NSWorkspace sharedWorkspace] iconForFile:[clipping appBundleURL]];
+    else if ( [localizedName length] > 0 ) {
+        // A clipping saved without where its app is: the icon of a running app with its name, such
+        // as Flycut itself. The bezel shows a plain app icon for the others.
+        for ( NSRunningApplication *app in [[NSWorkspace sharedWorkspace] runningApplications] ) {
+            if ( [[app localizedName] isEqualToString:localizedName] && nil != [app icon] ) {
+                icon = [app icon];
+                break;
+            }
+        }
+    }
     [bezel setSource:localizedName];
     [bezel setDate:dateString];
     [bezel setSourceIcon:icon];
