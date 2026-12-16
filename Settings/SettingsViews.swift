@@ -487,7 +487,8 @@ private struct KeyReference: View {
     }
 }
 
-/// A size in points with a slider.
+/// A size in points with a slider, as wide as the background slider above it; the preview shows
+/// the result.
 private struct SizeSetting: View {
     let title: LocalizedStringKey
     @Binding var value: Double
@@ -495,15 +496,9 @@ private struct SizeSetting: View {
 
     var body: some View {
         LabeledContent(title) {
-            HStack(spacing: 10) {
-                Slider(value: Binding(get: { value }, set: { value = $0.rounded() }), in: range)
-                    .labelsHidden()
-                    .frame(width: 210)
-                Text(verbatim: "\(Int(value.rounded())) pt")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .frame(width: 58, alignment: .trailing)
-            }
+            Slider(value: Binding(get: { value }, set: { value = $0.rounded() }), in: range)
+                .labelsHidden()
+                .frame(width: 280)
         }
     }
 }
