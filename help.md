@@ -14,6 +14,8 @@ Press the shortcut, ⇧⌘V unless you chose another one, to see the newest clip
 
 The popup shows the clipping's text, the app it was copied in and when, and where it is in the history, such as "3 of 40".
 
+<img src="docs/popup.png" width="652" alt="The popup with the newest clipping, copied in Xcode, 1 of 12"/>
+
 | Key | What it does |
 | --- | --- |
 | The shortcut's key, with the modifier keys | Shows the next older clipping |
@@ -30,6 +32,8 @@ You can also scroll in the popup to go through the clippings, and double-click i
 
 Type while the popup is open. A search field shows what you typed, and the popup shows the newest clipping that contains it, whatever the case. The text found is marked in yellow, and in a long clipping the popup starts a few lines before it. The counter counts the clippings found, such as "1 of 4". The arrow keys go through them, Home and End show the newest and the oldest one, and Return pastes the one shown. If no clipping contains the text, the popup says "No clippings found".
 
+<img src="docs/popup-search.png" width="652" alt="The popup searching for http: the first of 3 clippings found, with the match marked in yellow"/>
+
 Esc ends the search and keeps the popup open: the search field goes away, and the arrow keys go through all clippings again, starting at the one shown. Press Esc again to close the popup. The search also ends when the popup closes.
 
 From the first character you type, the popup stays open when you let go of the keys, until you paste, close it with Esc or click elsewhere.
@@ -37,6 +41,8 @@ From the first character you type, the popup stays open when you let go of the k
 ## The menu
 
 Click the menu bar icon to open the menu, and type to search the history. The clippings that contain the text show under the search field, the newest first. Choose one to paste it.
+
+<img src="docs/menu-search.png" width="440" alt="The menu searching for http: 3 clippings found, then Clear History…, Combine All into One Clipping, Settings… and Quit Flycut"/>
 
 The menu also has:
 
@@ -53,11 +59,15 @@ Choose Settings… in the menu. The window closes when you switch to another app
 
 ### General
 
+<img src="docs/settings-general.png" width="652" alt="Settings, General: the shortcut ⇧⌘V, Open at login and Quit Flycut"/>
+
 - **Paste from the history:** the shortcut that opens the popup. Click it and press the new keys. Esc keeps the old shortcut, and ⌫ removes it.
 - **Open at login:** starts Flycut when you log in. If it doesn't, allow Flycut in System Settings → General → Login Items.
 - **Quit Flycut**
 
 ### History
+
+<img src="docs/settings-history.png" width="652" alt="Settings, History: 40 clippings to keep, 10 search results in the menu, Remove duplicates and Move a clipping to the top when you paste it"/>
 
 - **Clippings to keep:** 10 to 999, 40 at first. When the history is full, each new copy pushes out the oldest clipping.
 - **Search results in the menu:** how many clippings the menu shows for a search, 5 to 99.
@@ -68,12 +78,16 @@ Flycut saves the history after each copy, so it survives a restart.
 
 ### Saving
 
+<img src="docs/settings-saving.png" width="652" alt="Settings, Saving: Save clippings that drop out of the history, to the Desktop"/>
+
 - **Save clippings that drop out of the history:** when the history is full, Flycut saves the oldest clipping as a text file before it drops out. When you clear the history, it saves each clipping this way.
 - **Save them to:** the folder for these files, the Desktop at first. Flycut makes a folder in it for each month, such as `Autosave Clippings 2026/12`.
 
 ### Popup
 
 A preview shows the popup with a sample clipping as you change these settings.
+
+<img src="docs/settings-popup.png" width="652" alt="Settings, Popup: the preview, Background, Width, Height and the switches below them"/>
 
 - **Background:** from lighter to darker.
 - **Width** and **Height** of the popup.
@@ -82,6 +96,8 @@ A preview shows the popup with a sample clipping as you change these settings.
 - **After the oldest clipping, start again at the newest:** ↓ after the oldest clipping goes to the newest, and ↑ after the newest to the oldest.
 
 ### Privacy
+
+<img src="docs/settings-privacy.png" width="652" alt="Settings, Privacy: Leave out passwords and Leave out copies of these types, with the list of types"/>
 
 - **Leave out passwords:** Flycut doesn't keep what a password manager marks as private when you copy a password.
 - **Leave out copies of these types:** apps label each copy with types. Password managers use types such as `org.nspasteboard.ConcealedType`. Separate the types with commas.

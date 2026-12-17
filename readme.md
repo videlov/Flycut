@@ -1,4 +1,4 @@
-# Flycut
+<h1><img src="docs/icon.png" width="72" height="72" valign="middle"/> Flycut</h1>
 
 Flycut remembers what you copy, so that you can paste it again. It's a clipboard manager for developers, by Gennadiy Potapov and contributors, based on Jumpcut by Steve Cook.
 
@@ -28,7 +28,11 @@ Copy as always. Flycut keeps the text of each copy in its history: the last 40, 
 
 When you type, the popup shows the newest clipping that contains the text, marked in yellow, and counts the clippings that contain it. The arrow keys then go through them, and Esc ends the search, so that they go through all clippings again. From the first character on, the popup stays open when you let go of the keys, until you paste or close it with Esc. You can also scroll in the popup, and double-click it to paste.
 
+<img src="docs/popup-search.png" width="652" alt="The popup searching for http: the first of 3 clippings found, with the match marked in yellow"/>
+
 **The menu.** Click the menu bar icon and type to search the history, then choose a clipping to paste it. The menu also clears the history, combines all clippings into one and opens Settings. To pause Flycut while you copy passwords or other secrets, Option-click the icon. Option-click it again to resume.
+
+<img src="docs/menu-search.png" width="440" alt="The menu searching for http: 3 clippings found, then Clear History…, Combine All into One Clipping, Settings… and Quit Flycut"/>
 
 ## Install
 
