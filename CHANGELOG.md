@@ -4,6 +4,7 @@
 
 ### Changed
 
+- A new app icon: a stack of clippings, two red ones behind a white one, which has a line marked yellow like a match in the popup's search. The menu bar icon is the same stack in colour, crossed out while Flycut is paused.
 - ← and → go through the clippings in the popup again, like ↑ and ↓. Home and End are back too: they show the newest and the oldest clipping, or during a search the newest and the oldest one found.
 
 ### Removed

@@ -14,15 +14,15 @@ import AppKit
 @objc(FCMenuIcons)
 final class MenuIcons: NSObject {
 
-    /// The menu bar icon: the red lockers of the app icon. While Flycut ignores the clipboard
-    /// (Option-click), the same shape crossed out, in the menu bar's own colour, which says "inactive".
+    /// The menu bar icon: the stack of clippings of the app icon, in colour. While Flycut ignores the
+    /// clipboard (Option-click), the same shape crossed out, in the menu bar's own colour, which says "inactive".
     @objc static func statusImage(paused: Bool) -> NSImage {
         let result: NSImage
         if paused {
-            result = crossedOut(filledLockers())
+            result = crossedOut(stack(template: true))
             result.isTemplate = true
         } else {
-            result = colorLockers()
+            result = stack(template: false)
         }
         result.accessibilityDescription = paused
             ? NSLocalizedString("Flycut (paused)", comment: "Menu bar icon while Flycut ignores the clipboard")
@@ -38,103 +38,88 @@ final class MenuIcons: NSObject {
         }
     }
 
-    /// Three lockers side by side, each with vents at the top and a handle, cut out of a solid
-    /// block: a template image.
-    private static func filledLockers() -> NSImage {
-        NSImage(size: NSSize(width: 20, height: 16), flipped: false) { rect in
-            let line: CGFloat = 1.5
-            let outer = rect.insetBy(dx: line / 2, dy: line / 2)
-            NSColor.black.set()
-            NSBezierPath(roundedRect: outer, xRadius: 2, yRadius: 2).fill()
-            // the details are cut out of the solid block
-            NSGraphicsContext.current?.compositingOperation = .destinationOut
+    /// The app icon in the menu bar: a stack of three clippings, two red ones behind and a white one in
+    /// front, with lines of text, one of them marked yellow like a match in the popup's search. As a
+    /// template image, the clippings behind are solid and the one in front is an outline with three
+    /// lines, set apart from them by a narrow gap.
+    private static func stack(template: Bool) -> NSImage {
+        // drawn flipped (y down), each clipping centred on its own origin
+        NSImage(size: NSSize(width: 20, height: 16), flipped: true) { _ in
+            let ink = NSColor.black
+            let edge = NSColor(white: 0, alpha: 0.32)
+            let card = centered(width: 8.6, height: 11.4, radius: 1.4)
 
-            let doors = 3
-            let doorWidth = outer.width / CGFloat(doors)
-            let seams = NSBezierPath()
-            seams.lineWidth = 1.25
-            let details = NSBezierPath()
-            details.lineWidth = 1
-            details.lineCapStyle = .round
-            let handles = NSBezierPath()
-            handles.lineWidth = 1.5
-            handles.lineCapStyle = .round
-
-            for door in 0..<doors {
-                let x = outer.minX + CGFloat(door) * doorWidth
-                if door > 0 {
-                    seams.move(to: NSPoint(x: x, y: outer.minY))
-                    seams.line(to: NSPoint(x: x, y: outer.maxY))
-                }
-                for vent in 0..<2 {
-                    let y = outer.maxY - 3 - CGFloat(vent) * 2
-                    details.move(to: NSPoint(x: x + 2.25, y: y))
-                    details.line(to: NSPoint(x: x + doorWidth - 2.25, y: y))
-                }
-                handles.move(to: NSPoint(x: x + doorWidth - 2.5, y: outer.midY - 1.75))
-                handles.line(to: NSPoint(x: x + doorWidth - 2.5, y: outer.midY + 0.75))
+            turned(-16, at: NSPoint(x: 7.0, y: 8.5)) {
+                fill(card, template ? ink : NSColor(srgbRed: 0.70, green: 0.13, blue: 0.10, alpha: 1))
+                if !template { stroke(card, edge, width: 0.5) }
             }
-            seams.stroke()
-            details.stroke()
-            handles.stroke()
-            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            turned(-6, at: NSPoint(x: 8.9, y: 8.2)) {
+                fill(card, template ? ink : NSColor(srgbRed: 0.88, green: 0.20, blue: 0.17, alpha: 1))
+                if !template { stroke(card, edge, width: 0.5) }
+            }
+            turned(5, at: NSPoint(x: 12.4, y: 8.0)) {
+                if template {
+                    // the gap around the front clipping, then its outline
+                    NSGraphicsContext.current?.compositingOperation = .destinationOut
+                    fill(centered(width: 10.4, height: 13.2, radius: 2.2), ink)
+                    NSGraphicsContext.current?.compositingOperation = .sourceOver
+                    stroke(centered(width: 8.4, height: 11.2, radius: 1.3), ink, width: 1.2)
+                    textLines(at: [-2.6, 0, 2.6], from: -2.4, widths: [4.6, 3.4, 4.2], marked: nil,
+                              color: ink, lineWidth: 1.1)
+                } else {
+                    fill(card, .white)
+                    stroke(card, edge, width: 0.5)
+                    textLines(at: [-3.2, -1.0, 1.2, 3.4], from: -2.6, widths: [5.0, 4.0, 5.2, 3.2], marked: 1,
+                              color: NSColor(srgbRed: 0.56, green: 0.60, blue: 0.67, alpha: 1), lineWidth: 0.9)
+                }
+            }
             return true
         }
     }
 
-    /// The app icon in the menu bar: three red lockers with white vents and handles, and a clipping
-    /// sticking out of the middle one.
-    private static func colorLockers() -> NSImage {
-        NSImage(size: NSSize(width: 20, height: 16), flipped: false) { _ in
-            let doorWidth: CGFloat = 5.6, gap: CGFloat = 0.9, doorHeight: CGFloat = 10.8, bottom: CGFloat = 0.3
-            let left = (20 - (3 * doorWidth + 2 * gap)) / 2
-
-            // the clipping, behind the middle door and tilted, as in the app icon
-            NSGraphicsContext.saveGraphicsState()
-            let tilt = NSAffineTransform()
-            tilt.translateX(by: 10, yBy: 11.2)
-            tilt.rotate(byDegrees: -8)
-            tilt.concat()
-            let sheet = NSBezierPath(roundedRect: NSRect(x: -3, y: -4.2, width: 6, height: 8.4), xRadius: 0.8, yRadius: 0.8)
-            NSColor.white.setFill()
-            sheet.fill()
-            NSColor(white: 0, alpha: 0.3).setStroke()
-            sheet.lineWidth = 0.5
-            sheet.stroke()
-            let text = NSBezierPath()
-            text.lineWidth = 0.7
-            text.lineCapStyle = .round
-            text.move(to: NSPoint(x: -1.6, y: 2.4))
-            text.line(to: NSPoint(x: 1.6, y: 2.4))
-            NSColor(white: 0.55, alpha: 1).setStroke()
-            text.stroke()
-            NSGraphicsContext.restoreGraphicsState()
-
-            // the doors
-            let red = NSGradient(starting: NSColor(srgbRed: 0.95, green: 0.34, blue: 0.28, alpha: 1),
-                                 ending: NSColor(srgbRed: 0.80, green: 0.15, blue: 0.12, alpha: 1))!
-            let details = NSBezierPath()
-            details.lineWidth = 0.9
-            details.lineCapStyle = .round
-            for door in 0..<3 {
-                let rect = NSRect(x: left + CGFloat(door) * (doorWidth + gap), y: bottom, width: doorWidth, height: doorHeight)
-                let shape = NSBezierPath(roundedRect: rect, xRadius: 1.2, yRadius: 1.2)
-                red.draw(in: shape, angle: -90)
-                NSColor(white: 0, alpha: 0.25).setStroke()
-                shape.lineWidth = 0.5
-                shape.stroke()
-                for vent in 0..<2 {
-                    let y = rect.maxY - 2.2 - CGFloat(vent) * 1.5
-                    details.move(to: NSPoint(x: rect.minX + 1.4, y: y))
-                    details.line(to: NSPoint(x: rect.maxX - 1.4, y: y))
-                }
-                details.move(to: NSPoint(x: rect.midX, y: rect.minY + 3.4))
-                details.line(to: NSPoint(x: rect.midX, y: rect.minY + 5.8))
+    /// Lines of text starting at x, one at each y; the line `marked` gets a yellow mark behind it.
+    private static func textLines(at ys: [CGFloat], from x: CGFloat, widths: [CGFloat], marked: Int?,
+                                  color: NSColor, lineWidth: CGFloat) {
+        for (line, y) in ys.enumerated() {
+            if line == marked {
+                let mark = NSRect(x: x - 0.7, y: y - 1.25, width: widths[line] + 1.4, height: 2.5)
+                fill(NSBezierPath(roundedRect: mark, xRadius: 1.25, yRadius: 1.25),
+                     NSColor(srgbRed: 1.0, green: 0.80, blue: 0.16, alpha: 1))
             }
-            NSColor.white.setStroke()
-            details.stroke()
-            return true
+            let text = NSBezierPath()
+            text.lineCapStyle = .round
+            text.move(to: NSPoint(x: x, y: y))
+            text.line(to: NSPoint(x: x + widths[line], y: y))
+            stroke(text, color, width: lineWidth)
         }
+    }
+
+    /// A rectangle with rounded corners, centred on the origin.
+    private static func centered(width: CGFloat, height: CGFloat, radius: CGFloat) -> NSBezierPath {
+        NSBezierPath(roundedRect: NSRect(x: -width / 2, y: -height / 2, width: width, height: height),
+                     xRadius: radius, yRadius: radius)
+    }
+
+    /// Draws with the origin moved to `point` and turned by `degrees` (clockwise in a flipped image).
+    private static func turned(_ degrees: CGFloat, at point: NSPoint, _ draw: () -> Void) {
+        NSGraphicsContext.saveGraphicsState()
+        let transform = NSAffineTransform()
+        transform.translateX(by: point.x, yBy: point.y)
+        transform.rotate(byDegrees: degrees)
+        transform.concat()
+        draw()
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private static func fill(_ path: NSBezierPath, _ color: NSColor) {
+        color.setFill()
+        path.fill()
+    }
+
+    private static func stroke(_ path: NSBezierPath, _ color: NSColor, width: CGFloat) {
+        color.setStroke()
+        path.lineWidth = width
+        path.stroke()
     }
 
     /// The image with a slash through it, as in SF Symbols' ".slash" variants.
