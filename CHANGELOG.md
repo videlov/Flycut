@@ -7,6 +7,10 @@
 - A new app icon: a stack of clippings, two red ones behind a white one, which has a line marked yellow like a match in the popup's search. The menu bar icon is the same stack in colour, crossed out while Flycut is paused.
 - ← and → go through the clippings in the popup again, like ↑ and ↓. Home and End are back too: they show the newest and the oldest clipping, or during a search the newest and the oldest one found.
 
+### Fixed
+
+- Pasting a clipping no longer adds "NSStringPboardType" to the history when Settings → Privacy → "Show the type of each copy in the history" is on. It came in above the clipping just pasted, so with "Move a clipping to the top when you paste it" that clipping seemed to stay where it was.
+
 ### Removed
 
 - iCloud sync, which this build of Flycut could never use: its greyed-out section in Settings → Saving, and the CloudKit framework that the app embedded.
