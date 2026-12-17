@@ -40,6 +40,7 @@ enum SettingsKey {
     static let skipPasswordFields = "skipPasswordFields"
     static let skipPboardTypes = "skipPboardTypes"
     static let skipPboardTypesList = "skipPboardTypesList"
+    static let showMenuBarIcon = "showMenuBarIcon"
 }
 
 /// The state of the Settings window, and the recording of a new shortcut.

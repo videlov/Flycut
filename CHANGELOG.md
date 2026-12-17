@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Show in menu bar** in Settings → General: turn it off to hide Flycut's menu bar icon. The shortcut still opens the popup, and opening Flycut again, for example in the Finder, shows Settings. Hiding the icon resumes Flycut if it was paused.
+- Opening Flycut again while it runs shows Settings, also while the icon is shown.
+
 ## 2.2.0 (2026-12-17)
 
 ### Changed

@@ -55,7 +55,7 @@ To pause Flycut, Option-click its menu bar icon. The icon is then crossed out, a
 
 ## Settings
 
-Choose Settings… in the menu. The window closes when you switch to another app.
+Choose Settings… in the menu, or open Flycut again, for example in the Finder. The window closes when you switch to another app.
 
 ### General
 
@@ -63,6 +63,7 @@ Choose Settings… in the menu. The window closes when you switch to another app
 
 - **Paste from the history:** the shortcut that opens the popup. Click it and press the new keys. Esc keeps the old shortcut, and ⌫ removes it.
 - **Open at login:** starts Flycut when you log in. If it doesn't, allow Flycut in System Settings → General → Login Items.
+- **Show in menu bar:** shows Flycut's icon in the menu bar, for the menu and for pausing Flycut. While the icon is hidden, the shortcut still opens the popup, and opening Flycut again, for example in the Finder, shows Settings. Hiding the icon resumes Flycut if it was paused.
 - **Quit Flycut**
 
 ### History
@@ -106,5 +107,6 @@ A preview shows the popup with a sample clipping as you change these settings.
 
 - **Flycut doesn't paste:** allow it in System Settings → Privacy & Security → Accessibility. If it's allowed but still can't paste, for example after an update, run `tccutil reset Accessibility com.generalarcade.flycut` in Terminal and allow it again.
 - **macOS says Flycut can't be opened:** Apple hasn't notarized this build. Run `xattr -dr com.apple.quarantine /Applications/Flycut.app` in Terminal.
+- **The menu bar icon is missing:** Show in menu bar may be off. Open Flycut again, for example in the Finder, and turn it on in Settings → General.
 - **The shortcut does nothing:** another app may use the same keys. Choose another shortcut in Settings → General.
 - **Something you copied is missing:** Flycut may be paused (the menu bar icon is crossed out), or the copy was a password or of a type left out in Settings → Privacy.

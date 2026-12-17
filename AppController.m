@@ -101,6 +101,8 @@ static BOOL FCIsTypedText(NSString *characters)
         @"saveForgottenClippings",
         [NSNumber numberWithBool:NO],
         @"suppressAccessibilityAlert",
+        [NSNumber numberWithBool:YES],
+        @"showMenuBarIcon",
         nil]];
 
 	menuQueue = dispatch_queue_create(@"com.Flycut.menuUpdateQueue", DISPATCH_QUEUE_SERIAL);
@@ -188,6 +190,7 @@ static BOOL FCIsTypedText(NSString *characters)
     jcMenuBaseItemsCount = [[[[jcMenu itemArray] reverseObjectEnumerator] allObjects] count];
     [self addMenuSymbols];
     [statusItem setEnabled:YES];
+    [self applyMenuBarIconSetting];
 
     // If our preferences indicate that we are saving, we may have loaded the dictionary from the
     // saved plist and should update the menu.
@@ -240,19 +243,8 @@ static BOOL FCIsTypedText(NSString *characters)
 {
     NSEvent *event = [NSApp currentEvent];
     if([event modifierFlags] & NSAlternateKeyMask) {
-        // Option-click toggles the "disabled" state instead of opening the menu.
-        bool disableStore = [self toggleMenuIconDisabled];
-        if (!disableStore)
-        {
-            // Update the pbCount so we don't enable and have it immediately copy the thing the user was trying to avoid.
-            // Code copied from pollPB, which is disabled at this point, so the "should be okay" should still be okay.
-            
-            // Reload pbCount with the current changeCount
-            // Probably poor coding technique, but pollPB should be the only thing messing with pbCount, so it should be okay
-            [pbCount release];
-            pbCount = [[NSNumber numberWithInt:[jcPasteboard changeCount]] retain];
-        }
-        [flycutOperator setDisableStoreTo:disableStore];
+        // Option-click pauses or resumes Flycut instead of opening the menu.
+        [self setPaused:!menuIconDisabled];
         return;
     }
 
@@ -324,6 +316,31 @@ static BOOL FCIsTypedText(NSString *characters)
         [currentRunningApplication release];
         currentRunningApplication = nil;
     }
+}
+
+/// Pauses or resumes Flycut: while paused, it ignores what you copy and the menu bar icon is crossed out.
+- (void)setPaused:(BOOL)paused
+{
+    if ( menuIconDisabled != paused )
+        [self toggleMenuIconDisabled];
+    if ( !paused ) {
+        // Update the pbCount so we don't enable and have it immediately copy the thing the user was trying to avoid.
+        // pollPB, which is disabled at this point, should be the only other thing that changes pbCount.
+        [pbCount release];
+        pbCount = [[NSNumber numberWithInt:[jcPasteboard changeCount]] retain];
+    }
+    [flycutOperator setDisableStoreTo:paused];
+}
+
+/// Settings → General → Show in menu bar. Without the icon a pause could neither be seen nor ended,
+/// so hiding it resumes Flycut. Opening Flycut again shows Settings (applicationShouldHandleReopen:).
+- (void)applyMenuBarIconSetting
+{
+    BOOL shows = [[NSUserDefaults standardUserDefaults] boolForKey:@"showMenuBarIcon"];
+    // The store's state, not the icon's look: a copy from Remote Desktop crosses the icon out for a while.
+    if ( !shows && [flycutOperator storeDisabled] )
+        [self setPaused:NO];
+    [statusItem setVisible:shows];
 }
 
 -(bool)toggleMenuIconDisabled
@@ -445,6 +462,8 @@ static BOOL FCIsTypedText(NSString *characters)
     else if ( [key isEqualToString:@"bezelAlpha"] || [key isEqualToString:@"bezelWidth"]
              || [key isEqualToString:@"bezelHeight"] || [key isEqualToString:@"displayClippingSource"] )
         [self applyBezelSettings];
+    else if ( [key isEqualToString:@"showMenuBarIcon"] )
+        [self applyMenuBarIconSetting];
 }
 
 
@@ -1109,6 +1128,14 @@ static BOOL FCIsTypedText(NSString *characters)
 	needBezelUpdate = YES;
 	if ( index < [[NSUserDefaults standardUserDefaults] integerForKey:@"displayNum"] )
 		needMenuUpdate = YES;
+}
+
+// Opening Flycut again, such as in the Finder, shows Settings: the way back while the menu bar icon is hidden.
+// Always, whatever flag says: it may count the status item, and an open Settings window just comes to the front.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag
+{
+    [self showPreferencePanel:nil];
+    return NO;
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {

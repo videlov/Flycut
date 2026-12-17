@@ -41,7 +41,7 @@ enum SettingsPage: String, CaseIterable {
 
     var height: CGFloat {
         switch self {
-        case .general: 411
+        case .general: 448
         case .clippings: 336
         case .saving: 160
         case .bezel: 569
@@ -65,6 +65,7 @@ enum SettingsPage: String, CaseIterable {
 
 private struct GeneralPage: View {
     @EnvironmentObject private var model: SettingsModel
+    @AppStorage(SettingsKey.showMenuBarIcon) private var showsMenuBarIcon = true
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -103,9 +104,14 @@ private struct GeneralPage: View {
                 Toggle("Open at login", isOn: Binding(
                     get: { model.opensAtLogin },
                     set: { model.setOpensAtLogin($0) }))
+                Toggle("Show in menu bar", isOn: $showsMenuBarIcon)
+                    .onChange(of: showsMenuBarIcon) { _, _ in model.changed(SettingsKey.showMenuBarIcon) }
             } footer: {
                 if model.loginItemStatus == .requiresApproval {
                     Text("Allow Flycut in System Settings > General > Login Items.")
+                        .formFooter()
+                } else if !showsMenuBarIcon {
+                    Text("While the icon is hidden, open Flycut again in the Finder to show this window. The shortcut still opens the popup.")
                         .formFooter()
                 } else {
                     Text("To pause Flycut, Option-click its menu bar icon. It then ignores what you copy until you Option-click the icon again.")
