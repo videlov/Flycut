@@ -2,14 +2,14 @@
 
 Flycut remembers what you copy, so that you can paste it again. It's a clipboard manager for developers, by Gennadiy Potapov and contributors, based on Jumpcut by Steve Cook.
 
-This is a fork of [TermiT/Flycut](https://github.com/TermiT/Flycut) for macOS 26 and later on Apple silicon. It gives Flycut a Liquid Glass look and makes it simpler:
+This is a fork of [TermiT/Flycut](https://github.com/TermiT/Flycut) for macOS 26 and later on Apple silicon. Its version 2 is more than a new look: besides the Liquid Glass design, it revisits what Flycut does, its settings and its wording, to make Flycut simpler:
 
 - a glass popup for pasting, which you can search by typing
 - a menu bar menu that searches the history
 - a SwiftUI Settings window with fewer settings and clearer wording
 - SF Symbols in the menu and a new app icon
 
-The favorites, the popup's letter keys and some settings are gone. [CHANGELOG.md](CHANGELOG.md) lists the changes, and [help.md](help.md) explains every setting.
+The favorites, the iCloud sync, the popup's letter keys and some settings are gone. [CHANGELOG.md](CHANGELOG.md) lists the changes, and [help.md](help.md) explains every setting.
 
 ## Use
 

@@ -39,7 +39,7 @@
 
 ## 2.0.0 (2026-12-16)
 
-The first release of this fork: Flycut with a Liquid Glass look for macOS 26 and later on Apple silicon, a simpler menu and fewer settings.
+The first release of this fork, for macOS 26 and later on Apple silicon. It's more than a new look: besides the Liquid Glass design, it revisits what Flycut does, its settings and its wording, with a simpler menu and fewer settings.
 
 ### New
 
