@@ -14,7 +14,9 @@
 
 #import <Foundation/Foundation.h>
 #import "FlycutOperator.h"
+#if TARGET_OS_IPHONE // iCloud sync: only the iOS app has it
 #import "MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync.h"
+#endif
 
 @implementation FlycutOperator {
 	NSDateFormatter *dateFormatterForFilename;
@@ -44,12 +46,15 @@
         @"removeDuplicates",
         [NSNumber numberWithBool:NO],
         @"pasteMovesToTop",
+#if TARGET_OS_IPHONE
         [NSNumber numberWithBool:NO],
         @"syncSettingsViaICloud",
         [NSNumber numberWithBool:NO],
         @"syncClippingsViaICloud",
+#endif
         nil]];
 
+#if TARGET_OS_IPHONE
 	settingsSyncList = @[@"rememberNum",
 						 @"favoritesRememberNum",
 						 @"savePreference",
@@ -59,6 +64,7 @@
 						 @"removeDuplicates",
 						 @"pasteMovesToTop"];
 	[settingsSyncList retain];
+#endif
 
 	return self;
 }
@@ -76,7 +82,9 @@
 	// Stack position starts @ 0 by default
 	stackPosition = favoritesStackPosition = stashedStackPosition = 0;
 
+#if TARGET_OS_IPHONE
 	[self registerOrDeregisterICloudSync];
+#endif
 }
 
 -(FlycutStore*) allocInitFlycutStoreRemembering:(int) remembering
@@ -571,6 +579,7 @@
     }
 }
 
+#if TARGET_OS_IPHONE // iCloud sync: only the iOS app has it
 -(void) registerOrDeregisterICloudSync
 {
 	if ( [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
@@ -931,6 +940,7 @@
 {
 	[[MJCloudKitUserDefaultsSync sharedSync] checkCloudKitUpdates];
 }
+#endif
 
 -(bool) loadEngineFrom:(NSDictionary*)loadDict key:(NSString*)listKey into:(FlycutStore*)store
 {

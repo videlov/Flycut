@@ -6,6 +6,10 @@
 
 - ← and → go through the clippings in the popup again, like ↑ and ↓. Home and End are back too: they show the newest and the oldest clipping, or during a search the newest and the oldest one found.
 
+### Removed
+
+- iCloud sync, which this build of Flycut could never use: its greyed-out section in Settings → Saving, and the CloudKit framework that the app embedded.
+
 ## 2.1.0 (2026-12-17)
 
 ### New

@@ -17,7 +17,6 @@
 #import "SGHotKeyCenter.h"
 #import "NSWindow+TrueCenter.h"
 #import "Flycut-Swift.h"
-#import "MJCloudKitUserDefaultsSync/MJCloudKitUserDefaultsSync.h"
 #import <ApplicationServices/ApplicationServices.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <ServiceManagement/ServiceManagement.h>
@@ -104,49 +103,9 @@ static BOOL FCIsTypedText(NSString *characters)
         @"suppressAccessibilityAlert",
         nil]];
 
-	/* For testing, the ability to force initial values of the sync settings:
-	[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-											 forKey:@"syncSettingsViaICloud"];
-	[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-											 forKey:@"syncClippingsViaICloud"];*/
-
-	settingsSyncList = @[@"displayNum",
-						 @"displayLen",
-						 @"bezelAlpha",
-						 @"stickyBezel",
-						 @"wraparoundBezel",
-						 @"loadOnStartup",
-						 @"bezelWidth",
-						 @"bezelHeight",
-						 @"popUpAnimation",
-						 @"displayClippingSource",
-						 @"saveForgottenClippings",
-                         @"suppressAccessibilityAlert",
-                        ];
-	[settingsSyncList retain];
-
 	menuQueue = dispatch_queue_create(@"com.Flycut.menuUpdateQueue", DISPATCH_QUEUE_SERIAL);
 
 	return [super init];
-}
-
-- (void)registerOrDeregisterICloudSync
-{
-	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
-		[[MJCloudKitUserDefaultsSync sharedSync] removeNotificationsFor:MJSyncNotificationChanges forTarget:self];
-		[[MJCloudKitUserDefaultsSync sharedSync] addNotificationFor:MJSyncNotificationChanges withSelector:@selector(checkPreferencesChanges:) withTarget: self];
-		// Not registering for conflict notifications, since we just sync settings, and if the settings are conflictingly adjusted simultaneously on two systems there is nothing to say which setting is better.
-
-		[[MJCloudKitUserDefaultsSync sharedSync] startWithKeyMatchList:settingsSyncList
-					withContainerIdentifier:kiCloudId];
-	}
-	else {
-		[[MJCloudKitUserDefaultsSync sharedSync] stopForKeyMatchList:settingsSyncList];
-
-		[[MJCloudKitUserDefaultsSync sharedSync] removeNotificationsFor:MJSyncNotificationChanges forTarget:self];
-	}
-
-	[flycutOperator registerOrDeregisterICloudSync];
 }
 
 - (void)showAccessibilityAlert {
@@ -261,8 +220,6 @@ static BOOL FCIsTypedText(NSString *characters)
             [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"loadOnStartup"];
         [FCLoginItem migrateIfNeeded];
     }
-
-    [self registerOrDeregisterICloudSync];
 
     [NSApp activateIgnoringOtherApps: YES];
     
@@ -436,14 +393,6 @@ static BOOL FCIsTypedText(NSString *characters)
 }
 
 
--(NSDictionary*) checkPreferencesChanges:(NSDictionary*)changes
-{
-	if ( [changes valueForKey:@"rememberNum"] )
-		[self checkRememberNumPref:[[NSUserDefaults standardUserDefaults] integerForKey:@"rememberNum"]
-				   forPrimaryStore:YES];
-	return nil;
-}
-
 -(int) checkRememberNumPref:(int)newRemember forPrimaryStore:(BOOL) isPrimaryStore
 {
 	int oldRemember = [flycutOperator rememberNum];
@@ -496,10 +445,6 @@ static BOOL FCIsTypedText(NSString *characters)
     else if ( [key isEqualToString:@"bezelAlpha"] || [key isEqualToString:@"bezelWidth"]
              || [key isEqualToString:@"bezelHeight"] || [key isEqualToString:@"displayClippingSource"] )
         [self applyBezelSettings];
-    else if ( [key isEqualToString:@"syncSettingsViaICloud"] )
-        [self toggleICloudSyncSettings];
-    else if ( [key isEqualToString:@"syncClippingsViaICloud"] )
-        [self toggleICloudSyncClippings];
 }
 
 
@@ -800,31 +745,8 @@ static BOOL FCIsTypedText(NSString *characters)
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
-	// Enable notification from CloudKit
-	[NSApp registerForRemoteNotificationTypes:NSRemoteNotificationTypeNone];// silent push notification!
-
 	//Create our hot key
 	[self toggleMainHotKey];
-}
-
-// Remote Notifications (APN, aka Push Notifications) are only available on apps distributed via the App Store.
-// To support building for both distribution channels, include the following two methods to detect if Remote Notifications are available and inform MJCloudKitUserDefaultsSync.
-- (void)application:(NSApplication *)application
-didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
-	// Forward the token to your provider, using a custom method.
-	NSLog(@"Registered for remote notifications.");
-	[[MJCloudKitUserDefaultsSync sharedSync] setRemoteNotificationsEnabled:YES];
-}
-
-- (void)application:(NSApplication *)application
-didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
-	NSLog(@"Remote notification support is unavailable due to error: %@", error);
-	[[MJCloudKitUserDefaultsSync sharedSync] setRemoteNotificationsEnabled:NO];
-}
-
-- (void)application:(NSApplication *)application didReceiveRemoteNotification:(NSDictionary *)userInfo
-{
-	[flycutOperator checkCloudKitUpdates];
 }
 
 - (void) updateBezel
@@ -933,51 +855,6 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 	[[SGHotKeyCenter sharedCenter] registerHotKey:mainHotKey];
 }
 
-
-- (void)toggleICloudSyncSettings
-{
-	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncSettingsViaICloud"] ) {
-		NSAlert *alert = [[NSAlert alloc] init];
-		[alert setMessageText:@"Warning"];
-		[alert addButtonWithTitle:@"Ok"];
-		[alert addButtonWithTitle:@"Cancel"];
-		[alert setInformativeText:@"Enabling iCloud Settings Sync will overwrite local settings if your iCloud account already has Flycut settings.  If you have never enabled this in Flycut on any computer, your current settings will be retained and loaded into iCloud."];
-		if ( [alert runModal] != NSAlertFirstButtonReturn )
-		{
-			[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-													 forKey:@"syncSettingsViaICloud"];
-		}
-		[alert release];
-		// Add option to overwrite iCloud.
-	}
-
-	[self registerOrDeregisterICloudSync];
-}
-
-- (void)toggleICloudSyncClippings
-{
-	if ( [FCICloud isAvailable] && [[NSUserDefaults standardUserDefaults] boolForKey:@"syncClippingsViaICloud"] ) {
-		if ( [[NSUserDefaults standardUserDefaults] integerForKey:@"savePreference"] < 2 ) {
-			// Must set syncClippingsViaICloud = 2
-			NSAlert *alert = [[NSAlert alloc] init];
-			[alert setMessageText:@"Settings Change"];
-			[alert addButtonWithTitle:@"Ok"];
-			[alert addButtonWithTitle:@"Cancel"];
-			[alert setInformativeText:@"iCloud Clippings Sync will set 'Save: After each clip'."];
-			if ( [alert runModal] == NSAlertFirstButtonReturn )
-			{
-				[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithInt:2]
-														 forKey:@"savePreference"];
-			} else {
-				[[NSUserDefaults standardUserDefaults] setValue:[NSNumber numberWithBool:NO]
-														 forKey:@"syncClippingsViaICloud"];
-			}
-			[alert release];
-		}
-	}
-
-	[self registerOrDeregisterICloudSync];
-}
 
 -(IBAction)clearClippingList:(id)sender {
     int choice;

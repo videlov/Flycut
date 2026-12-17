@@ -10,8 +10,7 @@ MIN=26.0   # the bezel, the Settings window and the app icon use Liquid Glass, n
 
 mkdir -p "$OUT"
 echo "== xcodebuild (log: $OUT/build.log)"
-# Unsigned here and signed below: a CODE_SIGN_ENTITLEMENTS given here would apply
-# to the embedded framework too. The scheme builds that framework (MJCloudKitUserDefaultsSync).
+# Unsigned here, and signed below with the certificate.
 if ! xcodebuild -project "$ROOT/Flycut.xcodeproj" -scheme Flycut -configuration Release \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO MACOSX_DEPLOYMENT_TARGET=$MIN CODE_SIGNING_ALLOWED=NO \
   SYMROOT="$OUT" OBJROOT="$OUT/obj" build > "$OUT/build.log" 2>&1; then
@@ -30,7 +29,7 @@ else
   echo "== no certificate \"$IDENTITY\" in the keychain: signing ad hoc"
   CERT=-
 fi
-# inside out: the embedded framework, then the app with the Developer ID (non-sandbox) entitlements
+# inside out: any embedded framework, then the app with FlycutDeveloperID.entitlements
 for framework in "$APP"/Contents/Frameworks/*.framework; do
   [ -e "$framework" ] && codesign --force --timestamp=none --sign "$CERT" "$framework"
 done

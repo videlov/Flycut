@@ -43,7 +43,7 @@ enum SettingsPage: String, CaseIterable {
         switch self {
         case .general: 411
         case .clippings: 336
-        case .saving: 314
+        case .saving: 160
         case .bezel: 569
         case .privacy: 412
         }
@@ -240,10 +240,7 @@ private struct ClippingsPage: View {
 // MARK: - Saving
 
 private struct SavingPage: View {
-    @EnvironmentObject private var model: SettingsModel
     @AppStorage(SettingsKey.saveForgottenClippings) private var saveForgottenClippings = false
-    @AppStorage(SettingsKey.syncSettingsViaICloud) private var syncSettings = false
-    @AppStorage(SettingsKey.syncClippingsViaICloud) private var syncClippings = false
 
     var body: some View {
         Form {
@@ -255,21 +252,6 @@ private struct SavingPage: View {
                 Text("When the history is full, Flycut saves the oldest clipping as a text file before it drops out, in a folder for each month.")
                     .formFooter()
             }
-
-            Section {
-                Toggle("Sync settings", isOn: ICloud.isAvailable ? $syncSettings : .constant(false))
-                    .onChange(of: syncSettings) { _, _ in model.changed(SettingsKey.syncSettingsViaICloud) }
-                Toggle("Sync clippings", isOn: ICloud.isAvailable ? $syncClippings : .constant(false))
-                    .onChange(of: syncClippings) { _, _ in model.changed(SettingsKey.syncClippingsViaICloud) }
-            } header: {
-                Text("iCloud")
-            } footer: {
-                if !ICloud.isAvailable {
-                    Text("This copy of Flycut can't use iCloud. iCloud sync needs the App Store version.")
-                        .formFooter()
-                }
-            }
-            .disabled(!ICloud.isAvailable)
         }
         .formStyle(.grouped)
     }

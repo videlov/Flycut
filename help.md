@@ -68,7 +68,6 @@ Flycut saves the history after each copy, so it survives a restart.
 
 - **Save clippings that drop out of the history:** when the history is full, Flycut saves the oldest clipping as a text file before it drops out. When you clear the history, it saves each clipping this way.
 - **Save them to:** the folder for these files, the Desktop at first. Flycut makes a folder in it for each month, such as `Autosave Clippings 2026/12`.
-- **iCloud:** syncing settings and clippings needs the App Store version's signing. This version can't use iCloud, so these switches are off.
 
 ### Popup
 

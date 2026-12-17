@@ -47,7 +47,7 @@ You need Xcode 27 or later. Then run:
 ./scripts/build-apple-silicon.sh
 ```
 
-The app is then in `._build/Release/Flycut.app`. The script signs it with a certificate named "Local Code Signing" if your keychain has one, and ad hoc otherwise. macOS forgets the Accessibility permission of an app signed ad hoc at every build. iCloud sync needs the App Store version's signing, so these builds have none.
+The app is then in `._build/Release/Flycut.app`. The script signs it with a certificate named "Local Code Signing" if your keychain has one, and ad hoc otherwise. macOS forgets the Accessibility permission of an app signed ad hoc at every build.
 
 [RELEASE_SETUP.md](RELEASE_SETUP.md) describes how a release is made.
 

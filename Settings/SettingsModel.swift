@@ -31,8 +31,6 @@ enum SettingsKey {
     static let pasteMovesToTop = "pasteMovesToTop"
     static let autoSaveToLocation = "autoSaveToLocation"
     static let saveForgottenClippings = "saveForgottenClippings"
-    static let syncSettingsViaICloud = "syncSettingsViaICloud"
-    static let syncClippingsViaICloud = "syncClippingsViaICloud"
     static let stickyBezel = "stickyBezel"
     static let wraparoundBezel = "wraparoundBezel"
     static let displayClippingSource = "displayClippingSource"
@@ -232,22 +230,6 @@ final class LoginItem: NSObject {
             setEnabled(true)
         }
     }
-}
-
-/// Whether this build of Flycut may use iCloud: only builds signed with General Arcade's
-/// provisioning profile, such as the App Store version, have the iCloud container.
-@objc(FCICloud)
-final class ICloud: NSObject {
-    @objc static let isAvailable: Bool = {
-        guard let task = SecTaskCreateFromSelf(nil),
-              let value = SecTaskCopyValueForEntitlement(
-                task, "com.apple.developer.icloud-container-identifiers" as CFString, nil)
-        else { return false }
-        if let containers = value as? [String] {
-            return !containers.isEmpty
-        }
-        return (value as? String).map { !$0.isEmpty } ?? false
-    }()
 }
 
 /// Whether Flycut runs in the App Sandbox, where it can't write to folders of its own choice.

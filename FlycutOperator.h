@@ -36,11 +36,15 @@
 	int displayNum;
 	int displayLength;
 
+#if TARGET_OS_IPHONE
 	NSArray *settingsSyncList;
+#endif
 
     BOOL disableStore;
 	BOOL inhibitSaveEngineAfterListModification;
+#if TARGET_OS_IPHONE
 	BOOL firstClippingsSyncAfterEnabling;
+#endif
 	BOOL inhibitAutosaveClippings;
 
 	//Preferences
@@ -77,8 +81,10 @@
 // Save and load
 -(void) saveEngine;
 -(bool) loadEngineFromPList;
+#if TARGET_OS_IPHONE // iCloud sync: only the iOS app has it
 -(void) registerOrDeregisterICloudSync;
 -(void) checkCloudKitUpdates;
+#endif
 
 // Preference related
 -(void) willShowPreferences;

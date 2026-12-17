@@ -34,8 +34,6 @@
 	NSString					*currentKeycodeCharacter;
     NSDateFormatter*            dateFormat;
 
-    NSArray *settingsSyncList;
-
     FlycutOperator				*flycutOperator;
 
     // Status item -- the little icon in the menu bar
