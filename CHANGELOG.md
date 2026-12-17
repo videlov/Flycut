@@ -9,6 +9,7 @@
 ### Removed
 
 - iCloud sync, which this build of Flycut could never use: its greyed-out section in Settings → Saving, and the CloudKit framework that the app embedded.
+- The Apple Events entitlement and the text for its permission request. Flycut no longer sends Apple Events: the login item uses SMAppService, and pasting is a synthesized ⌘V.
 
 ## 2.1.0 (2026-12-17)
 

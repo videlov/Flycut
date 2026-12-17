@@ -16,7 +16,7 @@ A release of this fork is built on a Mac and published with the GitHub CLI. It's
    ./scripts/build-apple-silicon.sh
    codesign --verify --deep --strict ._build/Release/Flycut.app
    ```
-   The script signs the app with `FlycutDeveloperID.entitlements`: no sandbox and no iCloud.
+   The script signs the app with `FlycutDeveloperID.entitlements`, which grants nothing: no sandbox, no iCloud and no Apple Events.
 3. Test the build, then zip it:
    ```
    ditto -c -k --keepParent ._build/Release/Flycut.app Flycut-2.0.1-arm64.zip
