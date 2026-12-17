@@ -10,7 +10,7 @@ MIN=26.0   # the bezel, the Settings window and the app icon use Liquid Glass, n
 
 mkdir -p "$OUT"
 echo "== xcodebuild (log: $OUT/build.log)"
-# Unsigned, as in .github/workflows/release.yml: a CODE_SIGN_ENTITLEMENTS given here would apply
+# Unsigned here and signed below: a CODE_SIGN_ENTITLEMENTS given here would apply
 # to the embedded framework too. The scheme builds that framework (MJCloudKitUserDefaultsSync).
 if ! xcodebuild -project "$ROOT/Flycut.xcodeproj" -scheme Flycut -configuration Release \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=NO MACOSX_DEPLOYMENT_TARGET=$MIN CODE_SIGNING_ALLOWED=NO \

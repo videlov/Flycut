@@ -29,8 +29,8 @@ A release of this fork is built on a Mac and published with the GitHub CLI. It's
    ```
 6. Download the zip from the release, unzip it, and check the app with `codesign --verify --deep --strict`.
 
-## The release workflow
+## No release workflow
 
-`.github/workflows/release.yml` comes from the original Flycut. It runs when a `v*` tag is pushed, so also when `gh release create` makes the tag. It then fails, because GitHub's macOS runners have Xcode 26 and this fork needs the macOS 27 SDK of Xcode 27. The release that `gh` made isn't affected.
+The original Flycut releases with a GitHub Actions workflow, `.github/workflows/release.yml`: it builds, signs with a Developer ID, notarizes and publishes a DMG. Its setup is in the original's [RELEASE_SETUP.md](https://github.com/TermiT/Flycut/blob/master/RELEASE_SETUP.md).
 
-The original Flycut's releases work differently: that workflow builds, signs with a Developer ID, notarizes and publishes a DMG. Its setup is in the original's [RELEASE_SETUP.md](https://github.com/TermiT/Flycut/blob/master/RELEASE_SETUP.md).
+This fork removed that workflow in 2.1.0, so a release is made only by the steps above. The workflow ran for every `v*` tag, also for the one that `gh release create` makes, and failed: GitHub's macOS runners have Xcode 26, and this fork needs the macOS 27 SDK of Xcode 27. Had it built, it would have added a second download to the release, signed ad hoc, and macOS asks for the Accessibility permission again after each update of an app signed ad hoc.
