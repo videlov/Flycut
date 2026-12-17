@@ -348,7 +348,7 @@ private struct BezelPage: View {
                 Toggle("Stay open when you let go of the keys", isOn: $sticky)
                 Toggle("After the oldest clipping, start again at the newest", isOn: $wrapsAround)
             } footer: {
-                Text("Type in the popup to search the history. It then stays open: the arrow keys go through the clippings found, Return pastes the one shown and Esc closes it.")
+                Text("Type in the popup to search the history. It then stays open: the arrow keys go through the clippings found, Esc ends the search and Return pastes.")
                     .formFooter()
             }
         }

@@ -621,9 +621,10 @@ static BOOL FCIsTypedText(NSString *characters)
     }
 }
 
-// The keys in the bezel: the shortcut and ↓ go to the next clipping, ↑ (or the shortcut with ⇧)
-// to the one before, Return or Enter pastes the one shown and Esc closes the bezel. Typing searches
-// the history, and ⌫ takes back the last character typed.
+// The keys in the bezel: the shortcut, ↓ and → go to the next clipping, ↑ and ← (or the shortcut
+// with ⇧) to the one before, Home and End to the newest and the oldest, Return or Enter pastes the one
+// shown, and Esc ends a search or else closes the bezel. Typing searches the history, and ⌫ takes
+// back the last character typed.
 - (void)processBezelKeyDown:(NSEvent *)theEvent {
 	// AppControl should only be getting these directly from bezel via delegation
 	if ([theEvent type] != NSEventTypeKeyDown)
@@ -645,7 +646,11 @@ static BOOL FCIsTypedText(NSString *characters)
 	}
 	switch ( pressed ) {
 		case 0x1B: // Esc
-			[self hideApp];
+			// Ends a search and keeps the clipping shown; without a search it closes the bezel.
+			if ( [bezelSearch length] > 0 )
+				[self setBezelSearch:nil];
+			else
+				[self hideApp];
 			return;
 		case 0xD: // Return
 		case 0x3: // Enter
@@ -685,8 +690,8 @@ static BOOL FCIsTypedText(NSString *characters)
 	[self setBezelSearch:[( bezelSearch ? bezelSearch : @"" ) stringByAppendingString:typed]];
 }
 
-// Sets what was typed in the search field, nil to hide the field, and shows the newest clipping
-// that contains it.
+// Sets what was typed in the search field and shows the newest clipping that contains it, or with
+// nil hides the field and keeps the clipping shown.
 - (void)setBezelSearch:(NSString *)search
 {
 	[bezelSearch release];

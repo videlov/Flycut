@@ -22,11 +22,11 @@ Copy as always. Flycut keeps the text of each copy in its history: the last 40, 
 | ↑ ↓ or ← → | Shows the newer or older clipping |
 | Home End | Shows the newest or the oldest clipping |
 | Return | Pastes the clipping shown |
-| Esc | Closes the popup |
+| Esc | Ends the search, or without a search closes the popup |
 | Letters, digits and other characters | Search the history |
 | ⌫ | Deletes the last character of the search |
 
-When you type, the popup shows the newest clipping that contains the text, marked in yellow, and counts the clippings that contain it. The arrow keys then go through them. From the first character on, the popup stays open when you let go of the keys, until you press Return or Esc. You can also scroll in the popup, and double-click it to paste.
+When you type, the popup shows the newest clipping that contains the text, marked in yellow, and counts the clippings that contain it. The arrow keys then go through them, and Esc ends the search, so that they go through all clippings again. From the first character on, the popup stays open when you let go of the keys, until you paste or close it with Esc. You can also scroll in the popup, and double-click it to paste.
 
 **The menu.** Click the menu bar icon and type to search the history, then choose a clipping to paste it. The menu also clears the history, combines all clippings into one and opens Settings. To pause Flycut while you copy passwords or other secrets, Option-click the icon. Option-click it again to resume.
 

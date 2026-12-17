@@ -23,7 +23,7 @@ final class BezelModel: ObservableObject {
     /// The "bezelAlpha" setting, from 0.1 (light glass) to 0.9 (nearly opaque).
     @Published var darkness = 0.25
     @Published var showsSource = true
-    /// What was typed after F to search the history, or nil while the bezel shows no search field.
+    /// What was typed to search the history, or nil while the bezel shows no search field.
     @Published var search: String?
 }
 
@@ -216,7 +216,7 @@ struct BezelView: View {
     }
 }
 
-/// The search field at the top of the bezel, after F: what was typed, with a caret after it, or
+/// The search field at the top of the bezel: what was typed, with a caret after it, or
 /// a prompt before anything is typed. The keys reach AppController, not this view.
 private struct SearchField: View {
     let text: String

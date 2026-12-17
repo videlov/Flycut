@@ -27,8 +27,8 @@
 	NSInteger					mainHotKeyCode; // the virtual key code of mainHotKey, or -1
 	FCSettingsWindowController	*settingsWindowController;
 	BOOL						isBezelDisplayed;
-	BOOL						isBezelPinned; // Stays open when the shortcut's keys are let go: "stickyBezel", or a search
-	NSString					*bezelSearch; // What was typed after F in the bezel, or nil while it shows no search field
+	BOOL						isBezelPinned; // Stays open when the shortcut's keys are let go: "stickyBezel", or after typing
+	NSString					*bezelSearch; // What was typed in the bezel, or nil while it shows no search field
 	NSArray						*bezelSearchMatches; // The stack positions of the clippings that contain it, newest first
 	NSUInteger					bezelSearchMatch; // The one of them the bezel shows
 	NSString					*currentKeycodeCharacter;
