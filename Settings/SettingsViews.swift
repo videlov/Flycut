@@ -45,7 +45,7 @@ enum SettingsPage: String, CaseIterable {
         case .clippings: 336
         case .saving: 160
         case .bezel: 569
-        case .privacy: 412
+        case .privacy: 291
         }
     }
 
@@ -430,7 +430,6 @@ private struct PrivacyPage: View {
     @AppStorage(SettingsKey.skipPboardTypesList) private var types = ""
     /// The types as shown: with a space after each comma, which Flycut ignores.
     @State private var typesText = ""
-    @AppStorage(SettingsKey.revealPasteboardTypes) private var revealsTypes = false
 
     var body: some View {
         Form {
@@ -454,14 +453,6 @@ private struct PrivacyPage: View {
                     }
             } footer: {
                 Text("Apps label each copy with types. Password managers use types such as org.nspasteboard.ConcealedType. Separate the types with commas.")
-                    .formFooter()
-            }
-            .disabled(!skipsPasswords)
-
-            Section {
-                Toggle("Show the type of each copy in the history", isOn: $revealsTypes)
-            } footer: {
-                Text("To find out which type an app uses, turn this on, copy something in that app and look at the history: the type is added as a clipping of its own. Turn it off when you are done.")
                     .formFooter()
             }
             .disabled(!skipsPasswords)

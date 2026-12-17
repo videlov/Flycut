@@ -85,7 +85,6 @@ A preview shows the popup with a sample clipping as you change these settings.
 
 - **Leave out passwords:** Flycut doesn't keep what a password manager marks as private when you copy a password.
 - **Leave out copies of these types:** apps label each copy with types. Password managers use types such as `org.nspasteboard.ConcealedType`. Separate the types with commas.
-- **Show the type of each copy in the history:** to find out which type an app uses, turn this on, copy something in that app and look at the history: the type is added as a clipping of its own. Turn it off when you're done.
 
 ## When something doesn't work
 

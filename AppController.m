@@ -575,8 +575,7 @@ static BOOL FCIsTypedText(NSString *characters)
         // Probably poor coding technique, but pollPB should be the only thing messing with pbCount, so it should be okay
         [pbCount release];
         pbCount = [[NSNumber numberWithInt:[jcPasteboard changeCount]] retain];
-        // Flycut's own paste: the clipping is in the history already. Leave the change alone, so that
-        // nothing is added for it, not even its type ("Show the type of each copy in the history").
+        // Flycut's own paste: the clipping is in the history already, so leave the change alone.
         if ( [pbCount isEqualTo:pbBlockCount] )
             return;
         if ( type != nil ) {
@@ -604,7 +603,7 @@ static BOOL FCIsTypedText(NSString *characters)
 					});
 				}
 
-				if ( contents == nil || [flycutOperator shouldSkip:contents ofType:[jcPasteboard availableTypeFromArray:[NSArray arrayWithObject:NSStringPboardType]] fromAvailableTypes:[jcPasteboard types]] ) {
+				if ( contents == nil || [flycutOperator shouldSkip:contents fromAvailableTypes:[jcPasteboard types]] ) {
                    DLog(@"Contents: Empty or skipped");
                } else {
                    // Dispatch back to main queue to safely modify the clipping store and update UI.
