@@ -17,7 +17,8 @@ The popup shows the clipping's text, the app it was copied in and when, and wher
 | Key | What it does |
 | --- | --- |
 | The shortcut's key, with the modifier keys | Shows the next older clipping |
-| ↑ ↓ | Shows the newer or older clipping |
+| ↑ ↓ or ← → | Shows the newer or older clipping |
+| Home End | Shows the newest or the oldest clipping |
 | Return or Enter | Pastes the clipping shown and closes the popup |
 | Esc | Closes the popup without pasting |
 | Letters, digits and other characters | Search the history |
@@ -27,7 +28,7 @@ You can also scroll in the popup to go through the clippings, and double-click i
 
 ### Searching
 
-Type while the popup is open. A search field shows what you typed, and the popup shows the newest clipping that contains it, whatever the case. The text found is marked in yellow, and in a long clipping the popup starts a few lines before it. The counter counts the clippings found, such as "1 of 4". ↑ and ↓ go through them, and Return pastes the one shown. If no clipping contains the text, the popup says "No clippings found".
+Type while the popup is open. A search field shows what you typed, and the popup shows the newest clipping that contains it, whatever the case. The text found is marked in yellow, and in a long clipping the popup starts a few lines before it. The counter counts the clippings found, such as "1 of 4". The arrow keys go through them, Home and End show the newest and the oldest one, and Return pastes the one shown. If no clipping contains the text, the popup says "No clippings found".
 
 From the first character you type, the popup stays open when you let go of the keys, until you press Return, Esc or click elsewhere. The search ends when the popup closes.
 

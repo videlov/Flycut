@@ -703,10 +703,18 @@ static BOOL FCIsTypedText(NSString *characters)
 			[self pasteFromStack];
 			return;
 		case NSUpArrowFunctionKey:
+		case NSLeftArrowFunctionKey:
 			[self stackUp];
 			return;
 		case NSDownArrowFunctionKey:
+		case NSRightArrowFunctionKey:
 			[self stackDown];
+			return;
+		case NSHomeFunctionKey:
+			[self stackToNewest];
+			return;
+		case NSEndFunctionKey:
+			[self stackToOldest];
 			return;
 		case NSBackspaceCharacter:
 		case NSDeleteCharacter:
@@ -1132,6 +1140,29 @@ didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
 		return;
 	}
 	if ( [flycutOperator setStackPositionToOneMoreRecent] ) {
+		[self fillBezel];
+	}
+}
+
+// Home and End: the newest or the oldest clipping, or during a search the newest or the oldest found.
+-(void) stackToNewest
+{
+	if ( [bezelSearch length] > 0 ) {
+		[self showBezelSearchMatch:0];
+		return;
+	}
+	if ( [flycutOperator setStackPositionToFirstItem] ) {
+		[self fillBezel];
+	}
+}
+
+-(void) stackToOldest
+{
+	if ( [bezelSearch length] > 0 ) {
+		[self showBezelSearchMatch:(NSInteger)[bezelSearchMatches count] - 1];
+		return;
+	}
+	if ( [flycutOperator setStackPositionToLastItem] ) {
 		[self fillBezel];
 	}
 }

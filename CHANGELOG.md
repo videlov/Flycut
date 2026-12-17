@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- ← and → go through the clippings in the popup again, like ↑ and ↓. Home and End are back too: they show the newest and the oldest clipping, or during a search the newest and the oldest one found.
+
 ## 2.1.0 (2026-12-17)
 
 ### New
