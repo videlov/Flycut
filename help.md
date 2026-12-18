@@ -59,7 +59,7 @@ Choose Settings… in the menu, or open Flycut again, for example in the Finder.
 
 ### General
 
-<img src="docs/settings-general.png" width="652" alt="Settings, General: the shortcut ⇧⌘V, Open at login and Quit Flycut"/>
+<img src="docs/settings-general.png" width="652" alt="Settings, General: the shortcut ⇧⌘V, Open at login, Show in menu bar and Quit Flycut"/>
 
 - **Paste from the history:** the shortcut that opens the popup. Click it and press the new keys. Esc keeps the old shortcut, and ⌫ removes it.
 - **Open at login:** starts Flycut when you log in. If it doesn't, allow Flycut in System Settings → General → Login Items.
